@@ -322,57 +322,156 @@ export function PainelGerencialBody() {
           </div>
         </section>
 
-        <Dialog open={openRelatorio !== null} onOpenChange={(o) => !o && setOpenRelatorio(null)}>
-          <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <Dialog open={openRelatorio !== null} onOpenChange={(o) => { if (!o) { setOpenRelatorio(null); resetFiltros(); } }}>
+          <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {openRelatorio === "Em Aberto"
                   ? "Relatório — Corretivas em Aberto"
-                  : "Relatório — Corretivas Finalizadas"}
+                  : "Dashboard — Corretivas Finalizadas"}
               </DialogTitle>
               <DialogDescription>
                 {openRelatorio === "Em Aberto"
                   ? "Problemas atualmente em aberto, com descrição e máquina envolvida."
-                  : "Histórico de corretivas finalizadas — útil para identificar máquinas problemáticas e problemas recorrentes."}
+                  : "Análise de histórico — filtre por tipo, máquina, período ou texto para identificar recorrências."}
               </DialogDescription>
             </DialogHeader>
 
-            {openRelatorio === "Finalizada" && rankingMaquinas.length > 0 && (
-              <div className="rounded-md border border-border p-3 bg-muted/30">
-                <p className="text-xs font-bold uppercase tracking-wide mb-2">Máquinas com mais corretivas finalizadas</p>
-                <div className="flex flex-wrap gap-2">
-                  {rankingMaquinas.map((r) => (
-                    <span key={r.codigo} className="text-xs px-2 py-1 rounded bg-white border border-border">
-                      <strong>{r.codigo}</strong> · {r.qtd}
-                    </span>
-                  ))}
+            {openRelatorio === "Finalizada" && (
+              <>
+                {/* Filtros */}
+                <div className="rounded-md border border-border p-3 bg-muted/30 grid grid-cols-2 md:grid-cols-6 gap-2 text-xs">
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold uppercase tracking-wide">Tipo</span>
+                    <select value={fTipo} onChange={(e) => setFTipo(e.target.value)} className="border border-border rounded px-2 py-1 bg-white">
+                      <option value="todos">Todos</option>
+                      <option value="TM">TM</option>
+                      <option value="RC">RC</option>
+                      <option value="ME">ME</option>
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold uppercase tracking-wide">Máquina</span>
+                    <select value={fMaquina} onChange={(e) => setFMaquina(e.target.value)} className="border border-border rounded px-2 py-1 bg-white">
+                      <option value="todas">Todas</option>
+                      {maquinas
+                        .filter((m) => fTipo === "todos" || m.tipo === fTipo)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>{m.codigo}</option>
+                        ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold uppercase tracking-wide">De</span>
+                    <input type="date" value={fInicio} onChange={(e) => setFInicio(e.target.value)} className="border border-border rounded px-2 py-1 bg-white" />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold uppercase tracking-wide">Até</span>
+                    <input type="date" value={fFim} onChange={(e) => setFFim(e.target.value)} className="border border-border rounded px-2 py-1 bg-white" />
+                  </label>
+                  <label className="flex flex-col gap-1 col-span-2">
+                    <span className="font-semibold uppercase tracking-wide">Buscar</span>
+                    <input
+                      type="text"
+                      placeholder="descrição, chamado, código…"
+                      value={fBusca}
+                      onChange={(e) => setFBusca(e.target.value)}
+                      className="border border-border rounded px-2 py-1 bg-white"
+                    />
+                  </label>
+                  <div className="col-span-2 md:col-span-6 flex justify-end">
+                    <button onClick={resetFiltros} className="text-xs px-2 py-1 rounded border border-border hover:bg-white">
+                      Limpar filtros
+                    </button>
+                  </div>
                 </div>
-              </div>
+
+                {/* KPIs do filtro */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-md border border-border p-3 text-center bg-card">
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Total</p>
+                    <p className="text-2xl font-extrabold">{alertasDoRelatorio.length}</p>
+                  </div>
+                  <div className="rounded-md border border-border p-3 text-center bg-card">
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Máquinas envolvidas</p>
+                    <p className="text-2xl font-extrabold">{maquinasUnicas}</p>
+                  </div>
+                  <div className="rounded-md border border-border p-3 text-center bg-card">
+                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Tempo médio</p>
+                    <p className="text-2xl font-extrabold">
+                      {tempoMedioHoras > 0 ? `${tempoMedioHoras.toFixed(1)}h` : "—"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Gráficos */}
+                <div className="grid md:grid-cols-2 gap-3">
+                  <div className="rounded-md border border-border p-3 bg-card">
+                    <p className="text-xs font-bold uppercase mb-2">Top máquinas recorrentes</p>
+                    <div style={{ width: "100%", height: Math.max(200, Math.min(rankingMaquinas.length, 10) * 28 + 40) }}>
+                      <ResponsiveContainer>
+                        <BarChart data={rankingMaquinas.slice(0, 10)} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis type="number" allowDecimals={false} />
+                          <YAxis type="category" dataKey="codigo" width={60} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Bar dataKey="qtd" fill="#dc2626">
+                            <LabelList dataKey="qtd" position="right" style={{ fontSize: 11 }} />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-border p-3 bg-card">
+                    <p className="text-xs font-bold uppercase mb-2">Evolução mensal</p>
+                    <div style={{ width: "100%", height: 240 }}>
+                      <ResponsiveContainer>
+                        <BarChart data={evolucaoMensal} margin={{ left: 8, right: 8, top: 4, bottom: 24 }}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="mes" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} />
+                          <YAxis allowDecimals={false} />
+                          <Tooltip />
+                          <Bar dataKey="qtd" fill="#2563eb">
+                            <LabelList dataKey="qtd" position="top" style={{ fontSize: 10 }} />
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+              </>
             )}
 
             <div className="space-y-2">
+              <p className="text-xs font-bold uppercase text-muted-foreground pt-2">
+                Registros ({alertasDoRelatorio.length})
+              </p>
               {alertasDoRelatorio.length === 0 && (
                 <p className="text-sm text-muted-foreground text-center py-6">Nenhum registro.</p>
               )}
-              {alertasDoRelatorio.map((a) => (
-                <div key={a.id} className="rounded-md border border-border p-3 text-sm">
-                  <div className="flex items-center justify-between gap-3 mb-1">
-                    <div className="font-semibold">
-                      {maquinaMap.get(a.maquina_id) ?? "—"}
-                      {a.numero_chamado && <span className="ml-2 text-xs text-muted-foreground">#{a.numero_chamado}</span>}
+              {alertasDoRelatorio.map((a) => {
+                const info = maquinaMap.get(a.maquina_id);
+                return (
+                  <div key={a.id} className="rounded-md border border-border p-3 text-sm">
+                    <div className="flex items-center justify-between gap-3 mb-1">
+                      <div className="font-semibold">
+                        {info?.codigo ?? "—"}
+                        {info?.tipo && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-muted">{info.tipo}</span>}
+                        {a.numero_chamado && <span className="ml-2 text-xs text-muted-foreground">#{a.numero_chamado}</span>}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Aberto: {new Date(a.data_abertura).toLocaleString("pt-BR")}
+                        {a.data_finalizacao && (
+                          <> · Finalizado: {new Date(a.data_finalizacao).toLocaleString("pt-BR")}</>
+                        )}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      Aberto: {new Date(a.data_abertura).toLocaleString("pt-BR")}
-                      {a.data_finalizacao && (
-                        <> · Finalizado: {new Date(a.data_finalizacao).toLocaleString("pt-BR")}</>
-                      )}
-                    </div>
+                    <p className="whitespace-pre-wrap text-foreground">
+                      {a.descricao_problema?.trim() || <span className="text-muted-foreground italic">Sem descrição.</span>}
+                    </p>
                   </div>
-                  <p className="whitespace-pre-wrap text-foreground">
-                    {a.descricao_problema?.trim() || <span className="text-muted-foreground italic">Sem descrição.</span>}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </DialogContent>
         </Dialog>
