@@ -10,7 +10,7 @@ Este projeto usa **seu** Supabase, não o Lovable Cloud.
 
 ## Passo 2 — Desabilitar confirmação de email
 
-Como o sistema usa pseudo-emails (`{matricula}@senai.local`), os usuários não recebem email real.
+Como o sistema usa pseudo-emails (`{matricula}@senai.app`), os usuários não recebem email real.
 
 1. Vá em **Authentication → Providers → Email**
 2. Desative **"Confirm email"**

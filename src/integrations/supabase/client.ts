@@ -14,7 +14,7 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
 
 // Converte matrícula em pseudo-email para o Supabase Auth
 export const matriculaToEmail = (matricula: string) =>
-  `${matricula.trim().toLowerCase()}@senai.local`;
+  `${matricula.trim().toLowerCase()}@senai.app`;
 
 // Senha interna padrão usada para contas autenticadas só por matrícula
 export const MATRICULA_INTERNAL_PASSWORD = "senai-matricula-default-2026";
