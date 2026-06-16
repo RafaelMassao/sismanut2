@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Maquina, MachineType, Turno, ManutencaoAutonoma } from "@/lib/db/types";
@@ -8,9 +8,9 @@ import {
   calcularStatus,
   labelResposta,
   type RespostaItem,
+  type RespostasPayload,
 } from "@/lib/checklists";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -19,6 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { History, Pencil } from "lucide-react";
 import { toast, Toaster } from "sonner";
 
 export const Route = createFileRoute("/manutencao")({
@@ -32,8 +41,14 @@ const TIPO_LABEL: Record<MachineType, string> = {
   ME: "Máquina de Eletroerosão",
 };
 
-interface HistoricoRow extends ManutencaoAutonoma {
+interface ManutencaoRow extends ManutencaoAutonoma {
   maquinas?: { codigo: string; tipo: MachineType } | null;
+}
+
+function startOfTodayISO() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
 }
 
 function ManutencaoPage() {
@@ -47,29 +62,45 @@ function ManutencaoPage() {
   const [observacoes, setObservacoes] = useState<Record<string, string>>({});
   const [obsGeral, setObsGeral] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [historico, setHistorico] = useState<HistoricoRow[]>([]);
+
+  // edição
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+
+  // diálogo de hoje
+  const [hojeOpen, setHojeOpen] = useState(false);
+  const [hoje, setHoje] = useState<ManutencaoRow[]>([]);
+  const [hojeLoading, setHojeLoading] = useState(false);
 
   // ----- guards -----
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
   }, [user, loading, navigate]);
 
-  // ----- load maquinas + histórico -----
+  // ----- carregar máquinas -----
   useEffect(() => {
     if (!user) return;
     (async () => {
       const { data: maq } = await supabase.from("maquinas").select("*").order("codigo");
       if (maq) setMaquinas(maq as Maquina[]);
-
-      const { data: hist } = await supabase
-        .from("manutencoes_autonomas")
-        .select("*, maquinas(codigo, tipo)")
-        .eq("usuario_id", user.id)
-        .order("data_hora", { ascending: false })
-        .limit(20);
-      if (hist) setHistorico(hist as unknown as HistoricoRow[]);
     })();
   }, [user]);
+
+  const fetchHoje = useCallback(async () => {
+    if (!user) return;
+    setHojeLoading(true);
+    const { data } = await supabase
+      .from("manutencoes_autonomas")
+      .select("*, maquinas(codigo, tipo)")
+      .eq("usuario_id", user.id)
+      .gte("data_hora", startOfTodayISO())
+      .order("data_hora", { ascending: false });
+    setHoje((data as unknown as ManutencaoRow[]) ?? []);
+    setHojeLoading(false);
+  }, [user]);
+
+  useEffect(() => {
+    if (hojeOpen) fetchHoje();
+  }, [hojeOpen, fetchHoje]);
 
   const maquinaSelecionada = useMemo(
     () => maquinas.find((m) => m.id === maquinaId) ?? null,
@@ -85,17 +116,39 @@ function ManutencaoPage() {
     return calcularStatus(tipo, respostas);
   }, [tipo, checklist, respostas]);
 
-  // reset checklist quando muda a máquina
+  // resetar checklist se a máquina mudou e não estamos editando
   useEffect(() => {
+    if (editandoId) return;
     setRespostas({});
     setObservacoes({});
-  }, [maquinaId]);
+  }, [maquinaId, editandoId]);
 
   const maquinasAgrupadas = useMemo(() => {
     const out: Record<MachineType, Maquina[]> = { TM: [], RC: [], ME: [] };
     for (const m of maquinas) out[m.tipo].push(m);
     return out;
   }, [maquinas]);
+
+  function resetForm() {
+    setEditandoId(null);
+    setMaquinaId("");
+    setTurno("");
+    setRespostas({});
+    setObservacoes({});
+    setObsGeral("");
+  }
+
+  function carregarParaEdicao(row: ManutencaoRow) {
+    const payload = (row.respostas_json as unknown as RespostasPayload) ?? { itens: {}, observacoes: {} };
+    setEditandoId(row.id);
+    setMaquinaId(row.maquina_id);
+    setTurno(row.turno);
+    setRespostas(payload.itens ?? {});
+    setObservacoes(payload.observacoes ?? {});
+    setObsGeral(row.observacoes ?? "");
+    setHojeOpen(false);
+    toast.info("Manutenção carregada para correção.");
+  }
 
   async function handleSalvar() {
     if (!user || !profile) return;
@@ -104,42 +157,41 @@ function ManutencaoPage() {
     if (!checklist || !tipo) return;
     const faltando = checklist.itens.filter((it) => !respostas[it.id]);
     if (faltando.length > 0) {
-      return toast.error(`Responda todos os ${checklist.itens.length} itens do checklist (${faltando.length} pendente${faltando.length > 1 ? "s" : ""}).`);
+      return toast.error(
+        `Responda todos os ${checklist.itens.length} itens (${faltando.length} pendente${faltando.length > 1 ? "s" : ""}).`
+      );
     }
 
     setSalvando(true);
     const status = calcularStatus(tipo, respostas);
-    const { error } = await supabase.from("manutencoes_autonomas").insert({
-      usuario_id: user.id,
+    const payload = {
       maquina_id: maquinaId,
       turno: turno as Turno,
       status_resultado: status,
       respostas_json: { itens: respostas, observacoes },
       observacoes: obsGeral || null,
-    } as never);
+    };
+
+    let error;
+    if (editandoId) {
+      ({ error } = await supabase
+        .from("manutencoes_autonomas")
+        .update(payload as never)
+        .eq("id", editandoId)
+        .eq("usuario_id", user.id));
+    } else {
+      ({ error } = await supabase
+        .from("manutencoes_autonomas")
+        .insert({ usuario_id: user.id, ...payload } as never));
+    }
     setSalvando(false);
 
     if (error) {
       toast.error("Erro ao salvar: " + error.message);
       return;
     }
-    toast.success(`Manutenção registrada: ${status}`);
-
-    // reset
-    setRespostas({});
-    setObservacoes({});
-    setObsGeral("");
-    setTurno("");
-    setMaquinaId("");
-
-    // refetch histórico
-    const { data: hist } = await supabase
-      .from("manutencoes_autonomas")
-      .select("*, maquinas(codigo, tipo)")
-      .eq("usuario_id", user.id)
-      .order("data_hora", { ascending: false })
-      .limit(20);
-    if (hist) setHistorico(hist as unknown as HistoricoRow[]);
+    toast.success(editandoId ? `Manutenção corrigida: ${status}` : `Manutenção registrada: ${status}`);
+    resetForm();
   }
 
   if (loading) {
@@ -157,7 +209,70 @@ function ManutencaoPage() {
               {profile?.nome_completo} · {profile?.ni_matricula} · {profile?.funcao}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1">
+            <Dialog open={hojeOpen} onOpenChange={setHojeOpen}>
+              <DialogTrigger asChild>
+                <button
+                  title="Minhas manutenções de hoje"
+                  aria-label="Minhas manutenções de hoje"
+                  className="p-2 rounded-md text-muted-foreground hover:text-primary hover:bg-muted transition"
+                >
+                  <History className="h-5 w-5" />
+                </button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Minhas manutenções de hoje</DialogTitle>
+                  <DialogDescription>
+                    Clique em uma manutenção para corrigi-la. Apenas registros do dia corrente são exibidos.
+                  </DialogDescription>
+                </DialogHeader>
+                {hojeLoading ? (
+                  <p className="text-sm text-muted-foreground py-4 text-center">Carregando…</p>
+                ) : hoje.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-4 text-center">
+                    Você ainda não registrou nenhuma manutenção hoje.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border max-h-[60vh] overflow-y-auto">
+                    {hoje.map((h) => (
+                      <li key={h.id}>
+                        <button
+                          type="button"
+                          onClick={() => carregarParaEdicao(h)}
+                          className="w-full text-left py-3 px-2 hover:bg-muted rounded transition flex items-center gap-3"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="font-semibold">{h.maquinas?.codigo ?? "—"}</span>
+                              <span className="text-xs text-muted-foreground">· {h.turno}</span>
+                              <span className="text-xs text-muted-foreground">
+                                · {new Date(h.data_hora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                              </span>
+                            </div>
+                            <div className="mt-1">
+                              <span
+                                className={
+                                  "inline-block px-2 py-0.5 rounded text-xs font-medium " +
+                                  (h.status_resultado === "Liberada"
+                                    ? "bg-green-100 text-green-800"
+                                    : h.status_resultado === "Liberada com Pendência"
+                                    ? "bg-yellow-100 text-yellow-800"
+                                    : "bg-red-100 text-red-800")
+                                }
+                              >
+                                {h.status_resultado}
+                              </span>
+                            </div>
+                          </div>
+                          <Pencil className="h-4 w-4 text-muted-foreground shrink-0" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </DialogContent>
+            </Dialog>
             <Link to="/" className="btn-senai">Início</Link>
             <button
               onClick={() => signOut().then(() => navigate({ to: "/login" }))}
@@ -170,6 +285,15 @@ function ManutencaoPage() {
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-8 space-y-8">
+        {editandoId && (
+          <div className="rounded-md bg-blue-50 border border-blue-300 text-blue-900 px-4 py-3 text-sm flex items-center justify-between">
+            <span>Você está corrigindo uma manutenção já registrada hoje.</span>
+            <button onClick={resetForm} className="underline font-medium">
+              Cancelar correção
+            </button>
+          </div>
+        )}
+
         {/* Identificação */}
         <section className="rounded-lg border border-border p-6 bg-card space-y-4">
           <h2 className="text-lg font-semibold text-primary">1. Identificação</h2>
@@ -311,9 +435,14 @@ function ManutencaoPage() {
               </div>
             )}
 
-            <div className="flex justify-end">
+            <div className="flex justify-end gap-2">
+              {editandoId && (
+                <Button variant="outline" onClick={resetForm}>
+                  Cancelar
+                </Button>
+              )}
               <Button onClick={handleSalvar} disabled={salvando} className="btn-senai">
-                {salvando ? "Salvando…" : "Salvar manutenção"}
+                {salvando ? "Salvando…" : editandoId ? "Salvar correção" : "Salvar manutenção"}
               </Button>
             </div>
           </section>
@@ -324,54 +453,6 @@ function ManutencaoPage() {
             Selecione uma máquina para carregar o checklist.
           </div>
         )}
-
-        {/* Histórico */}
-        <section className="rounded-lg border border-border p-6 bg-card">
-          <h2 className="text-lg font-semibold text-primary mb-4">
-            Histórico de manutenções (suas últimas {historico.length})
-          </h2>
-          {historico.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma manutenção registrada ainda.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left border-b border-border">
-                    <th className="py-2 pr-3">Data</th>
-                    <th className="py-2 pr-3">Máquina</th>
-                    <th className="py-2 pr-3">Turno</th>
-                    <th className="py-2 pr-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {historico.map((h) => (
-                    <tr key={h.id} className="border-b border-border/40">
-                      <td className="py-2 pr-3">
-                        {new Date(h.data_hora).toLocaleString("pt-BR")}
-                      </td>
-                      <td className="py-2 pr-3 font-medium">{h.maquinas?.codigo ?? "—"}</td>
-                      <td className="py-2 pr-3">{h.turno}</td>
-                      <td className="py-2 pr-3">
-                        <span
-                          className={
-                            "px-2 py-0.5 rounded text-xs font-medium " +
-                            (h.status_resultado === "Liberada"
-                              ? "bg-green-100 text-green-800"
-                              : h.status_resultado === "Liberada com Pendência"
-                              ? "bg-yellow-100 text-yellow-800"
-                              : "bg-red-100 text-red-800")
-                          }
-                        >
-                          {h.status_resultado}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
       </main>
     </div>
   );
