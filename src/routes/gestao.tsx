@@ -200,10 +200,10 @@ export function PainelGerencialBody() {
             </div>
           </div>
         </section>
-      </main>
     </div>
   );
 }
+
 
 function Kpi({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
   return (
