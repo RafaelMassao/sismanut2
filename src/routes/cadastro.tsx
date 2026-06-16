@@ -1,0 +1,105 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { supabase, matriculaToEmail, MATRICULA_INTERNAL_PASSWORD } from "@/integrations/supabase/client";
+import type { Funcao } from "@/lib/db/types";
+
+export const Route = createFileRoute("/cadastro")({
+  component: CadastroPage,
+});
+
+const FUNCOES: Funcao[] = ["Aprendizagem", "Técnico", "FIC", "Docente", "Manutenção Predial"];
+
+function CadastroPage() {
+  const [matricula, setMatricula] = useState("");
+  const [nome, setNome] = useState("");
+  const [funcao, setFuncao] = useState<Funcao>("Aprendizagem");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (!matricula.trim() || !nome.trim()) {
+      setErr("Preencha todos os campos");
+      return;
+    }
+    setBusy(true);
+    const email = matriculaToEmail(matricula);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password: MATRICULA_INTERNAL_PASSWORD,
+    });
+    if (error || !data.user) {
+      setBusy(false);
+      if (error?.message.toLowerCase().includes("already")) {
+        setErr("Esta matrícula já está cadastrada.");
+      } else {
+        setErr(error?.message ?? "Erro ao cadastrar.");
+      }
+      return;
+    }
+    // Cria o profile (RLS exige id = auth.uid())
+    const { error: pErr } = await supabase.from("profiles").insert([{
+      id: data.user.id,
+      ni_matricula: matricula.trim(),
+      nome_completo: nome.trim(),
+      funcao,
+    }] as never);
+    setBusy(false);
+    if (pErr) {
+      setErr("Cadastro criado mas falhou perfil: " + pErr.message);
+      return;
+    }
+    navigate({ to: "/" });
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-white px-4">
+      <div className="w-full max-w-md border-2 border-primary rounded-lg p-8 bg-white">
+        <h1 className="text-2xl font-bold text-primary text-center mb-6">Cadastro</h1>
+        <form onSubmit={submit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-1">Matrícula / NI</label>
+            <input
+              type="text"
+              value={matricula}
+              onChange={(e) => setMatricula(e.target.value)}
+              className="w-full h-10 px-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Nome Completo</label>
+            <input
+              type="text"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              className="w-full h-10 px-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Função</label>
+            <select
+              value={funcao}
+              onChange={(e) => setFuncao(e.target.value as Funcao)}
+              className="w-full h-10 px-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary bg-white"
+            >
+              {FUNCOES.map((f) => (
+                <option key={f} value={f}>{f}</option>
+              ))}
+            </select>
+          </div>
+          {err && <p className="text-sm text-destructive">{err}</p>}
+          <button type="submit" disabled={busy} className="btn-senai w-full">
+            {busy ? "Cadastrando..." : "Cadastrar"}
+          </button>
+          <p className="text-center text-sm">
+            <Link to="/login" className="text-primary font-semibold hover:underline">
+              Voltar ao login
+            </Link>
+          </p>
+        </form>
+      </div>
+    </div>
+  );
+}
