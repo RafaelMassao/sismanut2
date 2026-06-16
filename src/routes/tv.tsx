@@ -189,7 +189,7 @@ function TvPage() {
                     <td className="px-2 py-1 whitespace-nowrap font-bold text-base text-center">
                       {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
                     </td>
-                    <td className="px-2 py-1">
+                    <td className="px-2 py-1 text-center">
                       <span
                         className="inline-block px-2 py-0.5 rounded text-sm font-black tracking-wide"
                         style={{ backgroundColor: STATUS_BG[l.statusVisual], color: STATUS_TEXT[l.statusVisual] }}
@@ -197,7 +197,7 @@ function TvPage() {
                         {l.statusVisual.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-2 py-1 truncate font-bold text-base">{l.verificador}</td>
+                    <td className="px-2 py-1 truncate font-bold text-base text-center">{l.verificador}</td>
                   </tr>
                 ))}
               </tbody>
