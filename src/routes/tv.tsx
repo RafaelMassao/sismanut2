@@ -1,0 +1,232 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import type {
+  ManutencaoAutonoma,
+  AlertaCorretivo,
+  Maquina,
+  StatusResultado,
+} from "@/lib/db/types";
+
+export const Route = createFileRoute("/tv")({
+  component: TvPage,
+});
+
+type StatusVisual = StatusResultado | "Verificação Pendente" | "Manutenção";
+
+const STATUS_BG: Record<StatusVisual, string> = {
+  "Liberada": "#16a34a",
+  "Liberada com Pendência": "#eab308",
+  "Verificação Pendente": "#9ca3af",
+  "Manutenção": "#7c3aed",
+  "Não Liberada": "#dc2626",
+};
+
+const STATUS_TEXT: Record<StatusVisual, string> = {
+  "Liberada": "#ffffff",
+  "Liberada com Pendência": "#1f2937",
+  "Verificação Pendente": "#ffffff",
+  "Manutenção": "#ffffff",
+  "Não Liberada": "#ffffff",
+};
+
+interface ManutRow extends ManutencaoAutonoma {
+  profiles?: { nome_completo: string } | null;
+}
+
+function isToday(iso: string): boolean {
+  const d = new Date(iso);
+  const n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
+
+function daysSince(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+}
+
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit", month: "2-digit",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function TvPage() {
+  const { user, profile, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) navigate({ to: "/login", replace: true });
+  }, [user, loading, navigate]);
+
+  const [maquinas, setMaquinas] = useState<Maquina[]>([]);
+  const [manuts, setManuts] = useState<ManutRow[]>([]);
+  const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
+  const [now, setNow] = useState(() => new Date());
+
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+    const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
+      supabase.from("maquinas").select("*").order("codigo"),
+      supabase
+        .from("manutencoes_autonomas")
+        .select("*, profiles(nome_completo)")
+        .order("data_hora", { ascending: false })
+        .limit(2000),
+      supabase.from("alertas_corretivos").select("*").eq("status", "Em Aberto"),
+    ]);
+    setMaquinas((maq as Maquina[]) ?? []);
+    setManuts((m as unknown as ManutRow[]) ?? []);
+    setAlertas((ale as AlertaCorretivo[]) ?? []);
+  }, [user]);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel("painel-tv")
+      .on("postgres_changes", { event: "*", schema: "public", table: "manutencoes_autonomas" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "alertas_corretivos" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () => fetchData())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user, fetchData]);
+
+  const linhas = useMemo(() => {
+    const corretivasAbertas = new Set(alertas.map((a) => a.maquina_id));
+    return maquinas.map((m) => {
+      const itens = manuts
+        .filter((x) => x.maquina_id === m.id)
+        .sort((a, b) => new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime());
+      const atual = itens[0];
+      const ant1 = itens[1];
+      const ant2 = itens[2];
+
+      let statusVisual: StatusVisual;
+      if (corretivasAbertas.has(m.id)) statusVisual = "Manutenção";
+      else if (!atual) statusVisual = "Verificação Pendente";
+      else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
+      else statusVisual = atual.status_resultado;
+
+      return {
+        maquina: m,
+        turnoAtual: atual?.status_resultado ?? null,
+        turno1: ant1?.status_resultado ?? null,
+        turno2: ant2?.status_resultado ?? null,
+        ultimaData: atual?.data_hora ?? null,
+        verificador: atual?.profiles?.nome_completo ?? "—",
+        statusVisual,
+        hoje: atual ? isToday(atual.data_hora) : false,
+      };
+    });
+  }, [maquinas, manuts, alertas]);
+
+  if (loading || !profile) {
+    return (
+      <div className="fixed inset-0 bg-black text-white flex items-center justify-center text-2xl">
+        Carregando…
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black overflow-hidden">
+      <div className="w-full h-full flex items-center justify-center">
+        <div
+          className="bg-white text-black flex flex-col"
+          style={{ aspectRatio: "16 / 9", width: "100%", height: "100%", maxWidth: "calc(100vh * 16 / 9)", maxHeight: "calc(100vw * 9 / 16)" }}
+        >
+          <header className="flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
+            <div>
+              <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — SENAI</div>
+              <div className="text-xs opacity-80">Atualização automática</div>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold tabular-nums">
+                {now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+              </div>
+              <div className="text-xs opacity-80">
+                {now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
+              </div>
+            </div>
+          </header>
+
+          <div className="flex-1 overflow-hidden">
+            <table className="w-full h-full text-base table-fixed border-collapse">
+              <thead className="bg-muted">
+                <tr>
+                  <Th className="w-[16%]">Máquina</Th>
+                  <Th className="w-[12%]">Turno -2</Th>
+                  <Th className="w-[12%]">Turno -1</Th>
+                  <Th className="w-[12%]">Turno Atual</Th>
+                  <Th className="w-[14%]">Última</Th>
+                  <Th className="w-[18%]">Status Atual</Th>
+                  <Th className="w-[16%]">Verificador</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((l) => (
+                  <tr
+                    key={l.maquina.id}
+                    className="border-t border-border"
+                    style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
+                  >
+                    <td className="px-3 py-2 font-bold text-lg truncate">
+                      {l.hoje && <span className="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mr-2 align-middle" />}
+                      {l.maquina.codigo}
+                    </td>
+                    <StatusCell value={l.turno2} />
+                    <StatusCell value={l.turno1} />
+                    <StatusCell value={l.turnoAtual} />
+                    <td className="px-3 py-2 whitespace-nowrap text-sm">
+                      {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
+                    </td>
+                    <td className="px-3 py-2">
+                      <span
+                        className="inline-block px-3 py-1 rounded text-sm font-black tracking-wide"
+                        style={{ backgroundColor: STATUS_BG[l.statusVisual], color: STATUS_TEXT[l.statusVisual] }}
+                      >
+                        {l.statusVisual.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 truncate text-sm">{l.verificador}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Th({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <th className={`px-3 py-2 text-left text-xs uppercase tracking-wider text-muted-foreground font-bold ${className ?? ""}`}>
+      {children}
+    </th>
+  );
+}
+
+function StatusCell({ value }: { value: StatusResultado | null }) {
+  if (!value) return <td className="px-3 py-2 text-muted-foreground">—</td>;
+  return (
+    <td className="px-3 py-2">
+      <span
+        className="inline-block px-2 py-0.5 rounded text-xs font-bold"
+        style={{ backgroundColor: STATUS_BG[value], color: STATUS_TEXT[value] }}
+      >
+        {value.toUpperCase()}
+      </span>
+    </td>
+  );
+}
