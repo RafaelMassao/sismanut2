@@ -164,10 +164,10 @@ function TvPage() {
               <thead className="bg-muted sticky top-0">
                 <tr>
                   <Th className="w-[16%]">Máquina</Th>
-                  <Th className="w-[11%]">Turno -2</Th>
-                  <Th className="w-[11%]">Turno -1</Th>
-                  <Th className="w-[11%]">Turno Atual</Th>
-                  <Th className="w-[14%]">Última</Th>
+                  <Th className="w-[11%] text-center">Turno -2</Th>
+                  <Th className="w-[11%] text-center">Turno -1</Th>
+                  <Th className="w-[11%] text-center">Turno Atual</Th>
+                  <Th className="w-[14%] text-center">Última</Th>
                   <Th className="w-[19%]">Status Atual</Th>
                   <Th className="w-[18%]">Verificador</Th>
                 </tr>
@@ -186,7 +186,7 @@ function TvPage() {
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
                     <StatusCell value={l.turnoAtual} />
-                    <td className="px-2 py-1 whitespace-nowrap font-bold text-base">
+                    <td className="px-2 py-1 whitespace-nowrap font-bold text-base text-center">
                       {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
                     </td>
                     <td className="px-2 py-1">
@@ -219,9 +219,9 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
 }
 
 function StatusCell({ value }: { value: StatusResultado | null }) {
-  if (!value) return <td className="px-3 py-2 text-muted-foreground">—</td>;
+  if (!value) return <td className="px-3 py-2 text-muted-foreground text-center">—</td>;
   return (
-    <td className="px-3 py-2">
+    <td className="px-3 py-2 text-center">
       <span
         className="inline-block px-2 py-0.5 rounded text-xs font-bold"
         style={{ backgroundColor: STATUS_BG[value], color: STATUS_TEXT[value] }}
