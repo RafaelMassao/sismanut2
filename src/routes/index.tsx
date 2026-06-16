@@ -27,6 +27,9 @@ function Home() {
       case "Docente":
         navigate({ to: "/docente", replace: true });
         break;
+      case "TV":
+        navigate({ to: "/tv", replace: true });
+        break;
       default:
         navigate({ to: "/manutencao", replace: true });
     }

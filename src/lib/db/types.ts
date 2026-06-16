@@ -6,7 +6,8 @@ export type Funcao =
   | "Docente"
   | "Manutenção Predial"
   | "Gestão"
-  | "Admin";
+  | "Admin"
+  | "TV";
 
 export type MachineType = "TM" | "RC" | "ME";
 export type StatusResultado = "Liberada" | "Liberada com Pendência" | "Não Liberada";
