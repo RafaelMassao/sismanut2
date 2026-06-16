@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Maquina, MachineType, AlertaCorretivo } from "@/lib/db/types";
+import { sortMaquinas } from "@/lib/sortMaquinas";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -96,7 +97,7 @@ function CorretivaPage() {
     if (!user) return;
     (async () => {
       const { data: maq } = await supabase.from("maquinas").select("*").order("codigo");
-      if (maq) setMaquinas(maq as Maquina[]);
+      if (maq) setMaquinas(sortMaquinas(maq as Maquina[]));
     })();
     fetchAlertas();
   }, [user, fetchAlertas]);
