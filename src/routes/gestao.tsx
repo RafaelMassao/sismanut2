@@ -8,7 +8,7 @@ export const Route = createFileRoute("/gestao")({
   ),
 });
 
-export const RouteAdmin = createFileRoute;
+
 
 function Placeholder({ titulo, subtitulo }: { titulo: string; subtitulo: string }) {
   const { user, profile, loading, signOut } = useAuth();
