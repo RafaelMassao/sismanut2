@@ -197,7 +197,7 @@ function TvPage() {
                         {l.statusVisual.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-2 py-1 truncate text-base font-semibold">{l.verificador}</td>
+                    <td className="px-2 py-1 truncate font-bold text-base">{l.verificador}</td>
                   </tr>
                 ))}
               </tbody>
