@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,12 +119,15 @@ function AdminPage() {
               {profile.nome_completo} — Super Usuário
             </p>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => signOut().then(() => navigate({ to: "/login" }))}
-          >
-            Sair
-          </Button>
+          <div className="flex gap-2">
+            <Link to="/manutencao" className="btn-senai">Manutenção Autônoma</Link>
+            <Button
+              variant="outline"
+              onClick={() => signOut().then(() => navigate({ to: "/login" }))}
+            >
+              Sair
+            </Button>
+          </div>
         </header>
 
         <section className="mb-4 flex flex-col md:flex-row gap-3">
