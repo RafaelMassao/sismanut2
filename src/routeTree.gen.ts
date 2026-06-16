@@ -13,6 +13,7 @@ import { Route as ManutencaoRouteImport } from './routes/manutencao'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as GestaoRouteImport } from './routes/gestao'
 import { Route as DocenteRouteImport } from './routes/docente'
+import { Route as CorretivaRouteImport } from './routes/corretiva'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
@@ -37,6 +38,11 @@ const DocenteRoute = DocenteRouteImport.update({
   path: '/docente',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CorretivaRoute = CorretivaRouteImport.update({
+  id: '/corretiva',
+  path: '/corretiva',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CadastroRoute = CadastroRouteImport.update({
   id: '/cadastro',
   path: '/cadastro',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cadastro': typeof CadastroRoute
+  '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cadastro': typeof CadastroRoute
+  '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/cadastro': typeof CadastroRoute
+  '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cadastro'
+    | '/corretiva'
     | '/docente'
     | '/gestao'
     | '/login'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cadastro'
+    | '/corretiva'
     | '/docente'
     | '/gestao'
     | '/login'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/cadastro'
+    | '/corretiva'
     | '/docente'
     | '/gestao'
     | '/login'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CadastroRoute: typeof CadastroRoute
+  CorretivaRoute: typeof CorretivaRoute
   DocenteRoute: typeof DocenteRoute
   GestaoRoute: typeof GestaoRoute
   LoginRoute: typeof LoginRoute
@@ -151,6 +164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DocenteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/corretiva': {
+      id: '/corretiva'
+      path: '/corretiva'
+      fullPath: '/corretiva'
+      preLoaderRoute: typeof CorretivaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cadastro': {
       id: '/cadastro'
       path: '/cadastro'
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CadastroRoute: CadastroRoute,
+  CorretivaRoute: CorretivaRoute,
   DocenteRoute: DocenteRoute,
   GestaoRoute: GestaoRoute,
   LoginRoute: LoginRoute,
