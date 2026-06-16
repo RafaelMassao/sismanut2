@@ -181,7 +181,6 @@ function TvPage() {
                     style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                   >
                     <td className="px-2 py-1 font-bold text-base truncate">
-                      {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" />}
                       {l.maquina.codigo}
                     </td>
                     <StatusCell value={l.turno2} />
