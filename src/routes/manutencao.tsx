@@ -172,25 +172,36 @@ function ManutencaoPage() {
       observacoes: obsGeral || null,
     };
 
-    let error;
     if (editandoId) {
-      ({ error } = await supabase
+      const { data, error } = await supabase
         .from("manutencoes_autonomas")
         .update(payload as never)
         .eq("id", editandoId)
-        .eq("usuario_id", user.id));
+        .eq("usuario_id", user.id)
+        .select("id");
+      setSalvando(false);
+      if (error) {
+        toast.error("Erro ao salvar: " + error.message);
+        return;
+      }
+      if (!data || data.length === 0) {
+        toast.error(
+          "A correção não foi salva. Rode o SQL sql-setup/00003_allow_update_manutencao.sql no Supabase para liberar a edição."
+        );
+        return;
+      }
+      toast.success(`Manutenção corrigida: ${status}`);
     } else {
-      ({ error } = await supabase
+      const { error } = await supabase
         .from("manutencoes_autonomas")
-        .insert({ usuario_id: user.id, ...payload } as never));
+        .insert({ usuario_id: user.id, ...payload } as never);
+      setSalvando(false);
+      if (error) {
+        toast.error("Erro ao salvar: " + error.message);
+        return;
+      }
+      toast.success(`Manutenção registrada: ${status}`);
     }
-    setSalvando(false);
-
-    if (error) {
-      toast.error("Erro ao salvar: " + error.message);
-      return;
-    }
-    toast.success(editandoId ? `Manutenção corrigida: ${status}` : `Manutenção registrada: ${status}`);
     resetForm();
   }
 
