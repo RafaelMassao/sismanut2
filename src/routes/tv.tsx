@@ -186,7 +186,7 @@ function TvPage() {
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
                     <StatusCell value={l.turnoAtual} />
-                    <td className="px-2 py-1 whitespace-nowrap font-bold text-base">
+                    <td className="px-2 py-1 whitespace-nowrap font-bold text-base text-center">
                       {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
                     </td>
                     <td className="px-2 py-1">
