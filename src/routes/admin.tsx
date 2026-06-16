@@ -87,7 +87,7 @@ function AdminPage() {
     setSavingId(id);
     const { error } = await supabase
       .from("profiles")
-      .update({ funcao: novaFuncao })
+      .update({ funcao: novaFuncao } as never)
       .eq("id", id);
     setSavingId(null);
     if (error) {
