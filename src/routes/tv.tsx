@@ -186,7 +186,7 @@ function TvPage() {
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
                     <StatusCell value={l.turnoAtual} />
-                    <td className="px-2 py-1 whitespace-nowrap text-base font-semibold">
+                    <td className="px-2 py-1 whitespace-nowrap font-bold text-base">
                       {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
                     </td>
                     <td className="px-2 py-1">
@@ -197,7 +197,7 @@ function TvPage() {
                         {l.statusVisual.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-2 py-1 truncate text-base font-semibold">{l.verificador}</td>
+                    <td className="px-2 py-1 truncate font-bold text-base">{l.verificador}</td>
                   </tr>
                 ))}
               </tbody>
