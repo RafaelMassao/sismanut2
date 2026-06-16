@@ -159,17 +159,17 @@ function TvPage() {
             </div>
           </header>
 
-          <div className="flex-1 overflow-hidden">
-            <table className="w-full h-full text-base table-fixed border-collapse">
-              <thead className="bg-muted">
+          <div className="flex-1 min-h-0 overflow-auto">
+            <table className="w-full text-sm table-fixed border-collapse">
+              <thead className="bg-muted sticky top-0">
                 <tr>
                   <Th className="w-[16%]">Máquina</Th>
-                  <Th className="w-[12%]">Turno -2</Th>
-                  <Th className="w-[12%]">Turno -1</Th>
-                  <Th className="w-[12%]">Turno Atual</Th>
+                  <Th className="w-[11%]">Turno -2</Th>
+                  <Th className="w-[11%]">Turno -1</Th>
+                  <Th className="w-[11%]">Turno Atual</Th>
                   <Th className="w-[14%]">Última</Th>
-                  <Th className="w-[18%]">Status Atual</Th>
-                  <Th className="w-[16%]">Verificador</Th>
+                  <Th className="w-[19%]">Status Atual</Th>
+                  <Th className="w-[18%]">Verificador</Th>
                 </tr>
               </thead>
               <tbody>
@@ -179,30 +179,31 @@ function TvPage() {
                     className="border-t border-border"
                     style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                   >
-                    <td className="px-3 py-2 font-bold text-lg truncate">
-                      {l.hoje && <span className="inline-block w-2.5 h-2.5 rounded-full bg-blue-500 mr-2 align-middle" />}
+                    <td className="px-2 py-1 font-bold text-base truncate">
+                      {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" />}
                       {l.maquina.codigo}
                     </td>
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
                     <StatusCell value={l.turnoAtual} />
-                    <td className="px-3 py-2 whitespace-nowrap text-sm">
+                    <td className="px-2 py-1 whitespace-nowrap text-xs">
                       {l.ultimaData ? formatDateTime(l.ultimaData) : "—"}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-2 py-1">
                       <span
-                        className="inline-block px-3 py-1 rounded text-sm font-black tracking-wide"
+                        className="inline-block px-2 py-0.5 rounded text-xs font-black tracking-wide"
                         style={{ backgroundColor: STATUS_BG[l.statusVisual], color: STATUS_TEXT[l.statusVisual] }}
                       >
                         {l.statusVisual.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-3 py-2 truncate text-sm">{l.verificador}</td>
+                    <td className="px-2 py-1 truncate text-xs">{l.verificador}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
         </div>
       </div>
     </div>
