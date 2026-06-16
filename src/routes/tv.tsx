@@ -219,9 +219,9 @@ function Th({ children, className }: { children: React.ReactNode; className?: st
 }
 
 function StatusCell({ value }: { value: StatusResultado | null }) {
-  if (!value) return <td className="px-3 py-2 text-muted-foreground">—</td>;
+  if (!value) return <td className="px-3 py-2 text-muted-foreground text-center">—</td>;
   return (
-    <td className="px-3 py-2">
+    <td className="px-3 py-2 text-center">
       <span
         className="inline-block px-2 py-0.5 rounded text-xs font-bold"
         style={{ backgroundColor: STATUS_BG[value], color: STATUS_TEXT[value] }}
