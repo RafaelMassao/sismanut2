@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/_app/gestao")({
+export const Route = createFileRoute("/gestao")({
   component: () => (
     <Placeholder titulo="Painel de Gestão" subtitulo="Painel Operacional e Gerencial" />
   ),

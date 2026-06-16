@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/_app/manutencao")({
+export const Route = createFileRoute("/manutencao")({
   component: () => <Placeholder titulo="Formulário de Manutenção Autônoma" />,
 });
 

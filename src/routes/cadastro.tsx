@@ -3,7 +3,7 @@ import { useState } from "react";
 import { supabase, matriculaToEmail, MATRICULA_INTERNAL_PASSWORD } from "@/integrations/supabase/client";
 import type { Funcao } from "@/lib/db/types";
 
-export const Route = createFileRoute("/_app/cadastro")({
+export const Route = createFileRoute("/cadastro")({
   component: CadastroPage,
 });
 

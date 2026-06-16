@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_app/docente")({
+export const Route = createFileRoute("/docente")({
   component: DocenteHome,
 });
 

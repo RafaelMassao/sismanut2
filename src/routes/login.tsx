@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase, matriculaToEmail, MATRICULA_INTERNAL_PASSWORD } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 
-export const Route = createFileRoute("/_app/login")({
+export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
