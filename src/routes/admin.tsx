@@ -34,6 +34,7 @@ const FUNCOES: Funcao[] = [
   "Manutenção Predial",
   "Gestão",
   "Admin",
+  "TV",
 ];
 
 function AdminPage() {
