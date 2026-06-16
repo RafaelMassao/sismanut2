@@ -16,6 +16,7 @@ import { Route as GestaoRouteImport } from './routes/gestao'
 import { Route as DocenteRouteImport } from './routes/docente'
 import { Route as CorretivaRouteImport } from './routes/corretiva'
 import { Route as CadastroRouteImport } from './routes/cadastro'
+import { Route as AnaliseRouteImport } from './routes/analise'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 
@@ -54,6 +55,11 @@ const CadastroRoute = CadastroRouteImport.update({
   path: '/cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnaliseRoute = AnaliseRouteImport.update({
+  id: '/analise',
+  path: '/analise',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -68,6 +74,7 @@ const IndexRoute = IndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/analise': typeof AnaliseRoute
   '/cadastro': typeof CadastroRoute
   '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/analise': typeof AnaliseRoute
   '/cadastro': typeof CadastroRoute
   '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/analise': typeof AnaliseRoute
   '/cadastro': typeof CadastroRoute
   '/corretiva': typeof CorretivaRoute
   '/docente': typeof DocenteRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/analise'
     | '/cadastro'
     | '/corretiva'
     | '/docente'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/analise'
     | '/cadastro'
     | '/corretiva'
     | '/docente'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/analise'
     | '/cadastro'
     | '/corretiva'
     | '/docente'
@@ -138,6 +150,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AnaliseRoute: typeof AnaliseRoute
   CadastroRoute: typeof CadastroRoute
   CorretivaRoute: typeof CorretivaRoute
   DocenteRoute: typeof DocenteRoute
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/analise': {
+      id: '/analise'
+      path: '/analise'
+      fullPath: '/analise'
+      preLoaderRoute: typeof AnaliseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -218,6 +238,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AnaliseRoute: AnaliseRoute,
   CadastroRoute: CadastroRoute,
   CorretivaRoute: CorretivaRoute,
   DocenteRoute: DocenteRoute,
