@@ -76,12 +76,19 @@ function ManutencaoPage() {
     if (!loading && !user) navigate({ to: "/login" });
   }, [user, loading, navigate]);
 
-  // ----- carregar máquinas -----
+  // ----- carregar máquinas + máquinas bloqueadas por corretiva -----
+  const [bloqueadas, setBloqueadas] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: maq } = await supabase.from("maquinas").select("*").order("codigo");
-      if (maq) setMaquinas(maq as Maquina[]);
+      const [maqRes, alertRes] = await Promise.all([
+        supabase.from("maquinas").select("*").order("codigo"),
+        supabase.from("alertas_corretivos").select("maquina_id").eq("status", "Em Aberto"),
+      ]);
+      if (maqRes.data) setMaquinas(maqRes.data as Maquina[]);
+      if (alertRes.data) {
+        setBloqueadas(new Set((alertRes.data as { maquina_id: string }[]).map((r) => r.maquina_id)));
+      }
     })();
   }, [user]);
 
