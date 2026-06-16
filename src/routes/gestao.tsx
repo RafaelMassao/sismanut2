@@ -38,15 +38,47 @@ function PainelGerencial() {
   const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (loading) return;
+    if (!user) navigate({ to: "/login" });
+  }, [user, loading, navigate]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
+  }
+  return (
+    <div className="min-h-screen bg-white">
+      <header className="border-b-2 border-primary">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-primary">Painel Gerencial — Usinagem I</h1>
+            <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <Link to="/manutencao" className="btn-senai">Manutenção</Link>
+            <button
+              onClick={() => signOut().then(() => navigate({ to: "/login" }))}
+              className="px-4 py-2 rounded-md border border-border hover:bg-muted text-sm"
+            >
+              Sair
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="max-w-7xl mx-auto px-6 py-6"><PainelGerencialBody /></main>
+    </div>
+  );
+}
+
+export function PainelGerencialBody() {
+  const { user } = useAuth();
+
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
   const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
   const [carregando, setCarregando] = useState(false);
 
-  useEffect(() => {
-    if (loading) return;
-    if (!user) navigate({ to: "/login" });
-  }, [user, loading, navigate]);
+
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -105,34 +137,14 @@ function PainelGerencial() {
     });
   }, [maquinas, manuts]);
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
-  }
-
   return (
-    <div className="min-h-screen bg-white">
-      <header className="border-b-2 border-primary">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-primary">Painel Gerencial — Usinagem I</h1>
-            <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
-          </div>
-          <div className="flex items-center gap-1">
-            <Link to="/manutencao" className="btn-senai">Manutenção</Link>
-            <button onClick={fetchData} className="px-3 py-2 rounded-md border border-border hover:bg-muted text-sm">
-              {carregando ? "Atualizando…" : "Atualizar"}
-            </button>
-            <button
-              onClick={() => signOut().then(() => navigate({ to: "/login" }))}
-              className="px-4 py-2 rounded-md border border-border hover:bg-muted text-sm"
-            >
-              Sair
-            </button>
-          </div>
-        </div>
-      </header>
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <button onClick={fetchData} className="px-3 py-2 rounded-md border border-border hover:bg-muted text-sm">
+          {carregando ? "Atualizando…" : "Atualizar"}
+        </button>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-6 py-6 space-y-6">
         {/* Cartões */}
         <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           <Kpi label="Verificações" value={total} bg="#bfdbfe" fg="#1e3a8a" />
@@ -188,10 +200,10 @@ function PainelGerencial() {
             </div>
           </div>
         </section>
-      </main>
     </div>
   );
 }
+
 
 function Kpi({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
   return (

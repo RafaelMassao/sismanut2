@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,17 +10,17 @@ import type {
 } from "@/lib/db/types";
 
 export const Route = createFileRoute("/painel-docente")({
-  component: PainelOperacional,
+  component: PainelOperacionalPage,
 });
 
 type StatusVisual = StatusResultado | "Verificação Pendente" | "Manutenção";
 
 const STATUS_BG: Record<StatusVisual, string> = {
-  "Liberada": "#16a34a",                 // verde
-  "Liberada com Pendência": "#eab308",   // amarelo
-  "Verificação Pendente": "#9ca3af",     // cinza
-  "Manutenção": "#7c3aed",               // roxo
-  "Não Liberada": "#dc2626",             // vermelho
+  "Liberada": "#16a34a",
+  "Liberada com Pendência": "#eab308",
+  "Verificação Pendente": "#9ca3af",
+  "Manutenção": "#7c3aed",
+  "Não Liberada": "#dc2626",
 };
 
 const STATUS_TEXT: Record<StatusVisual, string> = {
@@ -53,18 +53,25 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function PainelOperacional() {
-  const { user, profile, loading, signOut } = useAuth();
+function PainelOperacionalPage() {
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!loading && !user) navigate({ to: "/login" });
+  }, [user, loading, navigate]);
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
+  }
+  return <PainelOperacionalBody />;
+}
+
+export function PainelOperacionalBody() {
+  const { user } = useAuth();
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
   const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
   const [carregando, setCarregando] = useState(false);
-
-  useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [user, loading, navigate]);
 
   const fetchData = useCallback(async () => {
     if (!user) return;
@@ -86,7 +93,6 @@ function PainelOperacional() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // Para cada máquina: últimas 3 manutenções (desc) + status atual
   const linhas = useMemo(() => {
     const corretivasAbertas = new Set(alertas.map((a) => a.maquina_id));
     return maquinas.map((m) => {
@@ -98,15 +104,10 @@ function PainelOperacional() {
       const ant2 = itens[2];
 
       let statusVisual: StatusVisual;
-      if (corretivasAbertas.has(m.id)) {
-        statusVisual = "Manutenção";
-      } else if (!atual) {
-        statusVisual = "Verificação Pendente";
-      } else if (daysSince(atual.data_hora) >= 7) {
-        statusVisual = "Verificação Pendente";
-      } else {
-        statusVisual = atual.status_resultado;
-      }
+      if (corretivasAbertas.has(m.id)) statusVisual = "Manutenção";
+      else if (!atual) statusVisual = "Verificação Pendente";
+      else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
+      else statusVisual = atual.status_resultado;
 
       const hoje = atual ? isToday(atual.data_hora) : false;
       return {
@@ -122,77 +123,51 @@ function PainelOperacional() {
     });
   }, [maquinas, manuts, alertas]);
 
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
-  }
-
   return (
-    <div className="min-h-screen bg-white">
-      <header className="border-b-2 border-primary">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-primary">Painel Operacional — Usinagem I</h1>
-            <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
-          </div>
-          <div className="flex items-center gap-1">
-            <Link to="/docente" className="btn-senai">Voltar</Link>
-            <button
-              onClick={() => signOut().then(() => navigate({ to: "/login" }))}
-              className="px-4 py-2 rounded-md border border-border hover:bg-muted text-sm"
-            >
-              Sair
-            </button>
-          </div>
-        </div>
-      </header>
+    <div>
+      <div className="flex items-center justify-between mb-3">
+        <Legend />
+        <button onClick={fetchData} className="text-sm px-3 py-1 rounded border border-border hover:bg-muted">
+          {carregando ? "Atualizando…" : "Atualizar"}
+        </button>
+      </div>
 
-      <main className="max-w-7xl mx-auto px-6 py-6">
-        <div className="flex items-center justify-between mb-3">
-          <Legend />
-          <button onClick={fetchData} className="text-sm px-3 py-1 rounded border border-border hover:bg-muted">
-            {carregando ? "Atualizando…" : "Atualizar"}
-          </button>
-        </div>
-
-        <div className="rounded-lg border border-border overflow-x-auto bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted">
-              <tr className="text-left">
-                <Th>Máquina</Th>
-                <Th>Turno -2</Th>
-                <Th>Turno -1</Th>
-                <Th>Turno Atual</Th>
-                <Th>Última Verificação</Th>
-                <Th>Status Atual</Th>
-                <Th>Verificador</Th>
+      <div className="rounded-lg border border-border overflow-x-auto bg-card">
+        <table className="w-full text-sm">
+          <thead className="bg-muted">
+            <tr className="text-left">
+              <Th>Máquina</Th>
+              <Th>Turno -2</Th>
+              <Th>Turno -1</Th>
+              <Th>Turno Atual</Th>
+              <Th>Última Verificação</Th>
+              <Th>Status Atual</Th>
+              <Th>Verificador</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l) => (
+              <tr
+                key={l.maquina.id}
+                className="border-t border-border"
+                style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
+                title={l.hoje ? "Verificação registrada hoje" : undefined}
+              >
+                <td className="px-3 py-2 font-semibold">
+                  {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" aria-label="Verificada hoje" />}
+                  {l.maquina.codigo}
+                </td>
+                <StatusCell value={l.turno2} />
+                <StatusCell value={l.turno1} />
+                <StatusCell value={l.turnoAtual} />
+                <td className="px-3 py-2 whitespace-nowrap">{l.ultimaData ? formatDateTime(l.ultimaData) : "—"}</td>
+                <td className="px-3 py-2"><StatusBadge status={l.statusVisual} /></td>
+                <td className="px-3 py-2">{l.verificador}</td>
               </tr>
-            </thead>
-            <tbody>
-              {linhas.map((l) => (
-                <tr
-                  key={l.maquina.id}
-                  className="border-t border-border"
-                  style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
-                  title={l.hoje ? "Verificação registrada hoje" : undefined}
-                >
-                  <td className="px-3 py-2 font-semibold">
-                    {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" aria-label="Verificada hoje" />}
-                    {l.maquina.codigo}
-                  </td>
-                  <StatusCell value={l.turno2} />
-                  <StatusCell value={l.turno1} />
-                  <StatusCell value={l.turnoAtual} />
-                  <td className="px-3 py-2 whitespace-nowrap">{l.ultimaData ? formatDateTime(l.ultimaData) : "—"}</td>
-                  <td className="px-3 py-2">
-                    <StatusBadge status={l.statusVisual} />
-                  </td>
-                  <td className="px-3 py-2">{l.verificador}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </main>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
