@@ -53,9 +53,8 @@ function formatDateTime(iso: string): string {
   });
 }
 
-function PainelOperacional() {
-  const { user, profile, loading, signOut } = useAuth();
-  const navigate = useNavigate();
+export function PainelOperacionalBody() {
+  const { user } = useAuth();
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
