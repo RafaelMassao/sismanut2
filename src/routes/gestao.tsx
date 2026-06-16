@@ -19,6 +19,13 @@ import {
   CartesianGrid,
   LabelList,
 } from "recharts";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/gestao")({
   component: PainelGerencial,
