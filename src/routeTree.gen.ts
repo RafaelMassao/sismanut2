@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as PainelDocenteRouteImport } from './routes/painel-docente'
 import { Route as ManutencaoRouteImport } from './routes/manutencao'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as GestaoRouteImport } from './routes/gestao'
@@ -18,6 +19,11 @@ import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 
+const PainelDocenteRoute = PainelDocenteRouteImport.update({
+  id: '/painel-docente',
+  path: '/painel-docente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManutencaoRoute = ManutencaoRouteImport.update({
   id: '/manutencao',
   path: '/manutencao',
@@ -68,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
   '/manutencao': typeof ManutencaoRoute
+  '/painel-docente': typeof PainelDocenteRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
   '/manutencao': typeof ManutencaoRoute
+  '/painel-docente': typeof PainelDocenteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,6 +97,7 @@ export interface FileRoutesById {
   '/gestao': typeof GestaoRoute
   '/login': typeof LoginRoute
   '/manutencao': typeof ManutencaoRoute
+  '/painel-docente': typeof PainelDocenteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,6 +110,7 @@ export interface FileRouteTypes {
     | '/gestao'
     | '/login'
     | '/manutencao'
+    | '/painel-docente'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,6 +121,7 @@ export interface FileRouteTypes {
     | '/gestao'
     | '/login'
     | '/manutencao'
+    | '/painel-docente'
   id:
     | '__root__'
     | '/'
@@ -121,6 +132,7 @@ export interface FileRouteTypes {
     | '/gestao'
     | '/login'
     | '/manutencao'
+    | '/painel-docente'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,10 +144,18 @@ export interface RootRouteChildren {
   GestaoRoute: typeof GestaoRoute
   LoginRoute: typeof LoginRoute
   ManutencaoRoute: typeof ManutencaoRoute
+  PainelDocenteRoute: typeof PainelDocenteRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/painel-docente': {
+      id: '/painel-docente'
+      path: '/painel-docente'
+      fullPath: '/painel-docente'
+      preLoaderRoute: typeof PainelDocenteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/manutencao': {
       id: '/manutencao'
       path: '/manutencao'
@@ -204,6 +224,7 @@ const rootRouteChildren: RootRouteChildren = {
   GestaoRoute: GestaoRoute,
   LoginRoute: LoginRoute,
   ManutencaoRoute: ManutencaoRoute,
+  PainelDocenteRoute: PainelDocenteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

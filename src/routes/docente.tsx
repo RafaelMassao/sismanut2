@@ -32,9 +32,9 @@ function DocenteHome() {
           <Link to="/corretiva" className="btn-senai h-32 text-lg flex items-center justify-center text-center">
             Alertas Corretivos
           </Link>
-          <button className="btn-senai h-32 text-lg opacity-60 cursor-not-allowed" disabled>
-            Análise de Dados (em breve)
-          </button>
+          <Link to="/painel-docente" className="btn-senai h-32 text-lg flex items-center justify-center text-center">
+            Painel Operacional
+          </Link>
         </div>
       </div>
     </div>
