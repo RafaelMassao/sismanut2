@@ -335,9 +335,14 @@ function ManutencaoPage() {
                       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase">
                         {tp} — {TIPO_LABEL[tp]}
                       </div>
-                      {maquinasAgrupadas[tp].map((m) => (
-                        <SelectItem key={m.id} value={m.id}>{m.codigo}</SelectItem>
-                      ))}
+                      {maquinasAgrupadas[tp].map((m) => {
+                        const bloq = bloqueadas.has(m.id);
+                        return (
+                          <SelectItem key={m.id} value={m.id} disabled={bloq}>
+                            {m.codigo}{bloq ? " — em corretiva" : ""}
+                          </SelectItem>
+                        );
+                      })}
                     </div>
                   ))}
                 </SelectContent>
