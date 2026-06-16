@@ -93,6 +93,18 @@ export function PainelOperacionalBody() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Realtime: refetch quando qualquer registro relevante muda
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel("painel-operacional")
+      .on("postgres_changes", { event: "*", schema: "public", table: "manutencoes_autonomas" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "alertas_corretivos" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () => fetchData())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user, fetchData]);
+
   const linhas = useMemo(() => {
     const corretivasAbertas = new Set(alertas.map((a) => a.maquina_id));
     return maquinas.map((m) => {
