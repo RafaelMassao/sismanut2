@@ -157,6 +157,40 @@ export function PainelGerencialBody() {
     });
   }, [maquinas, manuts]);
 
+  const [openRelatorio, setOpenRelatorio] = useState<null | "Em Aberto" | "Finalizada">(null);
+  const maquinaMap = useMemo(() => {
+    const map = new Map<string, string>();
+    maquinas.forEach((m) => map.set(m.id, m.codigo));
+    return map;
+  }, [maquinas]);
+
+  const alertasDoRelatorio = useMemo(() => {
+    if (!openRelatorio) return [];
+    return alertas
+      .filter((a) => a.status === openRelatorio)
+      .sort((a, b) => {
+        const da = openRelatorio === "Finalizada"
+          ? new Date(b.data_finalizacao ?? b.data_abertura).getTime()
+          : new Date(b.data_abertura).getTime();
+        const db = openRelatorio === "Finalizada"
+          ? new Date(a.data_finalizacao ?? a.data_abertura).getTime()
+          : new Date(a.data_abertura).getTime();
+        return da - db;
+      });
+  }, [alertas, openRelatorio]);
+
+  // Para "Finalizadas": ranking de máquinas com mais chamados (recorrentes)
+  const rankingMaquinas = useMemo(() => {
+    if (openRelatorio !== "Finalizada") return [];
+    const counts = new Map<string, number>();
+    alertas
+      .filter((a) => a.status === "Finalizada")
+      .forEach((a) => counts.set(a.maquina_id, (counts.get(a.maquina_id) ?? 0) + 1));
+    return Array.from(counts.entries())
+      .map(([id, qtd]) => ({ codigo: maquinaMap.get(id) ?? "—", qtd }))
+      .sort((a, b) => b.qtd - a.qtd);
+  }, [alertas, openRelatorio, maquinaMap]);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -173,8 +207,20 @@ export function PainelGerencialBody() {
           <Kpi label="Formação Inicial" value={fic} bg="#fed7aa" fg="#9a3412" />
           <Kpi label="Docente" value={docente} bg="#e5e7eb" fg="#1f2937" />
           <Kpi label="Manu." value={manutencao} bg="#93c5fd" fg="#1e3a8a" />
-          <Kpi label="Corretivas em Aberto" value={corretivasAbertas} bg="#ddd6fe" fg="#5b21b6" />
-          <Kpi label="Corretivas Finalizadas" value={corretivasFinalizadas} bg="#fde68a" fg="#854d0e" />
+          <Kpi
+            label="Corretivas em Aberto"
+            value={corretivasAbertas}
+            bg="#ddd6fe"
+            fg="#5b21b6"
+            onClick={() => setOpenRelatorio("Em Aberto")}
+          />
+          <Kpi
+            label="Corretivas Finalizadas"
+            value={corretivasFinalizadas}
+            bg="#fde68a"
+            fg="#854d0e"
+            onClick={() => setOpenRelatorio("Finalizada")}
+          />
         </section>
 
         {/* Gráficos */}
@@ -220,16 +266,90 @@ export function PainelGerencialBody() {
             </div>
           </div>
         </section>
+
+        <Dialog open={openRelatorio !== null} onOpenChange={(o) => !o && setOpenRelatorio(null)}>
+          <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {openRelatorio === "Em Aberto"
+                  ? "Relatório — Corretivas em Aberto"
+                  : "Relatório — Corretivas Finalizadas"}
+              </DialogTitle>
+              <DialogDescription>
+                {openRelatorio === "Em Aberto"
+                  ? "Problemas atualmente em aberto, com descrição e máquina envolvida."
+                  : "Histórico de corretivas finalizadas — útil para identificar máquinas problemáticas e problemas recorrentes."}
+              </DialogDescription>
+            </DialogHeader>
+
+            {openRelatorio === "Finalizada" && rankingMaquinas.length > 0 && (
+              <div className="rounded-md border border-border p-3 bg-muted/30">
+                <p className="text-xs font-bold uppercase tracking-wide mb-2">Máquinas com mais corretivas finalizadas</p>
+                <div className="flex flex-wrap gap-2">
+                  {rankingMaquinas.map((r) => (
+                    <span key={r.codigo} className="text-xs px-2 py-1 rounded bg-white border border-border">
+                      <strong>{r.codigo}</strong> · {r.qtd}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {alertasDoRelatorio.length === 0 && (
+                <p className="text-sm text-muted-foreground text-center py-6">Nenhum registro.</p>
+              )}
+              {alertasDoRelatorio.map((a) => (
+                <div key={a.id} className="rounded-md border border-border p-3 text-sm">
+                  <div className="flex items-center justify-between gap-3 mb-1">
+                    <div className="font-semibold">
+                      {maquinaMap.get(a.maquina_id) ?? "—"}
+                      {a.numero_chamado && <span className="ml-2 text-xs text-muted-foreground">#{a.numero_chamado}</span>}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      Aberto: {new Date(a.data_abertura).toLocaleString("pt-BR")}
+                      {a.data_finalizacao && (
+                        <> · Finalizado: {new Date(a.data_finalizacao).toLocaleString("pt-BR")}</>
+                      )}
+                    </div>
+                  </div>
+                  <p className="whitespace-pre-wrap text-foreground">
+                    {a.descricao_problema?.trim() || <span className="text-muted-foreground italic">Sem descrição.</span>}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
     </div>
   );
 }
 
 
-function Kpi({ label, value, bg, fg }: { label: string; value: number; bg: string; fg: string }) {
+function Kpi({
+  label,
+  value,
+  bg,
+  fg,
+  onClick,
+}: {
+  label: string;
+  value: number;
+  bg: string;
+  fg: string;
+  onClick?: () => void;
+}) {
+  const clickable = typeof onClick === "function";
   return (
-    <div className="rounded-md border border-border p-3 text-center" style={{ backgroundColor: bg, color: fg }}>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!clickable}
+      className={`rounded-md border border-border p-3 text-center w-full ${clickable ? "cursor-pointer hover:brightness-95 transition" : "cursor-default"}`}
+      style={{ backgroundColor: bg, color: fg }}
+    >
       <p className="text-[10px] font-bold uppercase tracking-wide">{label}</p>
       <p className="text-3xl font-extrabold leading-none mt-1">{value}</p>
-    </div>
+    </button>
   );
 }
