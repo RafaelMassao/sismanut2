@@ -6,113 +6,60 @@ import type {
   ManutencaoAutonoma,
   AlertaCorretivo,
   Maquina,
-  MachineType,
   StatusResultado,
 } from "@/lib/db/types";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Legend,
-  CartesianGrid,
-} from "recharts";
 
 export const Route = createFileRoute("/painel-docente")({
-  component: PainelDocente,
+  component: PainelOperacional,
 });
 
-const STATUS_COLORS: Record<StatusResultado, string> = {
-  "Liberada": "#16a34a",
-  "Liberada com Pendência": "#eab308",
-  "Não Liberada": "#dc2626",
+type StatusVisual = StatusResultado | "Verificação Pendente" | "Manutenção";
+
+const STATUS_BG: Record<StatusVisual, string> = {
+  "Liberada": "#16a34a",                 // verde
+  "Liberada com Pendência": "#eab308",   // amarelo
+  "Verificação Pendente": "#9ca3af",     // cinza
+  "Manutenção": "#7c3aed",               // roxo
+  "Não Liberada": "#dc2626",             // vermelho
 };
 
-const TIPO_LABEL: Record<MachineType, string> = {
-  TM: "Torno Mecânico",
-  RC: "Retífica Cilíndrica",
-  ME: "Máquina de Eletroerosão",
+const STATUS_TEXT: Record<StatusVisual, string> = {
+  "Liberada": "#ffffff",
+  "Liberada com Pendência": "#1f2937",
+  "Verificação Pendente": "#ffffff",
+  "Manutenção": "#ffffff",
+  "Não Liberada": "#ffffff",
 };
-
-type PeriodoKind = "semestre" | "ano" | "tudo";
-
-interface PeriodoOpt {
-  id: string;
-  label: string;
-  kind: PeriodoKind;
-  start?: Date;
-  end?: Date;
-}
-
-function buildPeriodoOptions(): PeriodoOpt[] {
-  const now = new Date();
-  const y = now.getFullYear();
-  const opts: PeriodoOpt[] = [];
-  // semestres dos últimos 2 anos
-  for (let yy = y; yy >= y - 1; yy--) {
-    opts.push({
-      id: `s2-${yy}`,
-      label: `2º semestre ${yy}`,
-      kind: "semestre",
-      start: new Date(yy, 6, 1),
-      end: new Date(yy + 1, 0, 1),
-    });
-    opts.push({
-      id: `s1-${yy}`,
-      label: `1º semestre ${yy}`,
-      kind: "semestre",
-      start: new Date(yy, 0, 1),
-      end: new Date(yy, 6, 1),
-    });
-  }
-  opts.push({
-    id: `ano-${y}`,
-    label: `Ano ${y}`,
-    kind: "ano",
-    start: new Date(y, 0, 1),
-    end: new Date(y + 1, 0, 1),
-  });
-  opts.push({
-    id: `ano-${y - 1}`,
-    label: `Ano ${y - 1}`,
-    kind: "ano",
-    start: new Date(y - 1, 0, 1),
-    end: new Date(y, 0, 1),
-  });
-  opts.push({ id: "tudo", label: "Todo o histórico", kind: "tudo" });
-  return opts;
-}
-
-function defaultPeriodoId(): string {
-  const now = new Date();
-  return now.getMonth() < 6 ? `s1-${now.getFullYear()}` : `s2-${now.getFullYear()}`;
-}
 
 interface ManutRow extends ManutencaoAutonoma {
-  maquinas?: { codigo: string; tipo: MachineType } | null;
   profiles?: { nome_completo: string } | null;
 }
 
-function PainelDocente() {
+function isToday(iso: string): boolean {
+  const d = new Date(iso);
+  const n = new Date();
+  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+}
+
+function daysSince(iso: string): number {
+  const ms = Date.now() - new Date(iso).getTime();
+  return Math.floor(ms / (1000 * 60 * 60 * 24));
+}
+
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function PainelOperacional() {
   const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const periodos = useMemo(buildPeriodoOptions, []);
-  const [periodoId, setPeriodoId] = useState<string>(defaultPeriodoId());
-  const periodo = periodos.find((p) => p.id === periodoId)!;
-
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
-  const [alertasAbertos, setAlertasAbertos] = useState<AlertaCorretivo[]>([]);
+  const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
   const [carregando, setCarregando] = useState(false);
 
   useEffect(() => {
@@ -122,50 +69,58 @@ function PainelDocente() {
   const fetchData = useCallback(async () => {
     if (!user) return;
     setCarregando(true);
-    let q = supabase
-      .from("manutencoes_autonomas")
-      .select("*, maquinas(codigo, tipo), profiles(nome_completo)")
-      .order("data_hora", { ascending: false });
-    if (periodo.start) q = q.gte("data_hora", periodo.start.toISOString());
-    if (periodo.end) q = q.lt("data_hora", periodo.end.toISOString());
-    const [{ data: m }, { data: maq }, { data: ale }] = await Promise.all([
-      q,
+    const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
       supabase.from("maquinas").select("*").order("codigo"),
+      supabase
+        .from("manutencoes_autonomas")
+        .select("*, profiles(nome_completo)")
+        .order("data_hora", { ascending: false })
+        .limit(2000),
       supabase.from("alertas_corretivos").select("*").eq("status", "Em Aberto"),
     ]);
-    setManuts((m as unknown as ManutRow[]) ?? []);
     setMaquinas((maq as Maquina[]) ?? []);
-    setAlertasAbertos((ale as AlertaCorretivo[]) ?? []);
+    setManuts((m as unknown as ManutRow[]) ?? []);
+    setAlertas((ale as AlertaCorretivo[]) ?? []);
     setCarregando(false);
-  }, [user, periodo]);
+  }, [user]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // KPIs
-  const total = manuts.length;
-  const liberadas = manuts.filter((x) => x.status_resultado === "Liberada").length;
-  const pendentes = manuts.filter((x) => x.status_resultado === "Liberada com Pendência").length;
-  const naoLiberadas = manuts.filter((x) => x.status_resultado === "Não Liberada").length;
-  const pctLiberadas = total > 0 ? Math.round((liberadas / total) * 100) : 0;
-
-  // Gráfico: 100% empilhado por máquina
-  const chartData = useMemo(() => {
+  // Para cada máquina: últimas 3 manutenções (desc) + status atual
+  const linhas = useMemo(() => {
+    const corretivasAbertas = new Set(alertas.map((a) => a.maquina_id));
     return maquinas.map((m) => {
-      const itens = manuts.filter((x) => x.maquina_id === m.id);
-      const t = itens.length;
-      const l = itens.filter((x) => x.status_resultado === "Liberada").length;
-      const p = itens.filter((x) => x.status_resultado === "Liberada com Pendência").length;
-      const n = itens.filter((x) => x.status_resultado === "Não Liberada").length;
+      const itens = manuts
+        .filter((x) => x.maquina_id === m.id)
+        .sort((a, b) => new Date(b.data_hora).getTime() - new Date(a.data_hora).getTime());
+      const atual = itens[0];
+      const ant1 = itens[1];
+      const ant2 = itens[2];
+
+      let statusVisual: StatusVisual;
+      if (corretivasAbertas.has(m.id)) {
+        statusVisual = "Manutenção";
+      } else if (!atual) {
+        statusVisual = "Verificação Pendente";
+      } else if (daysSince(atual.data_hora) >= 7) {
+        statusVisual = "Verificação Pendente";
+      } else {
+        statusVisual = atual.status_resultado;
+      }
+
+      const hoje = atual ? isToday(atual.data_hora) : false;
       return {
-        codigo: m.codigo,
-        tipo: m.tipo,
-        total: t,
-        "Liberada": t > 0 ? (l / t) * 100 : 0,
-        "Liberada com Pendência": t > 0 ? (p / t) * 100 : 0,
-        "Não Liberada": t > 0 ? (n / t) * 100 : 0,
+        maquina: m,
+        turnoAtual: atual?.status_resultado ?? null,
+        turno1: ant1?.status_resultado ?? null,
+        turno2: ant2?.status_resultado ?? null,
+        ultimaData: atual?.data_hora ?? null,
+        verificador: atual?.profiles?.nome_completo ?? "—",
+        statusVisual,
+        hoje,
       };
-    }).filter((d) => d.total > 0);
-  }, [maquinas, manuts]);
+    });
+  }, [maquinas, manuts, alertas]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
@@ -174,12 +129,10 @@ function PainelDocente() {
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b-2 border-primary">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-primary">Painel Operacional</h1>
-            <p className="text-sm text-muted-foreground">
-              {profile?.nome_completo} · {profile?.funcao}
-            </p>
+            <h1 className="text-2xl font-bold text-primary">Painel Operacional — Usinagem I</h1>
+            <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
           </div>
           <div className="flex items-center gap-1">
             <Link to="/docente" className="btn-senai">Voltar</Link>
@@ -193,116 +146,100 @@ function PainelDocente() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-8 space-y-8">
-        {/* Filtro de período */}
-        <section className="flex items-end gap-4 flex-wrap">
-          <div className="w-64">
-            <label className="text-sm font-medium block mb-1">Período</label>
-            <Select value={periodoId} onValueChange={setPeriodoId}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {periodos.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          {carregando && <span className="text-sm text-muted-foreground pb-2">Atualizando…</span>}
-        </section>
+      <main className="max-w-7xl mx-auto px-6 py-6">
+        <div className="flex items-center justify-between mb-3">
+          <Legend />
+          <button onClick={fetchData} className="text-sm px-3 py-1 rounded border border-border hover:bg-muted">
+            {carregando ? "Atualizando…" : "Atualizar"}
+          </button>
+        </div>
 
-        {/* KPIs */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard label="Manutenções no período" value={total} />
-          <KpiCard label="% Liberadas" value={`${pctLiberadas}%`} accent="green" />
-          <KpiCard label="Com Pendência" value={pendentes} accent="yellow" />
-          <KpiCard label="Não Liberadas + Alertas abertos" value={`${naoLiberadas} / ${alertasAbertos.length}`} accent="red" />
-        </section>
-
-        {/* Gráfico empilhado 100% */}
-        <section className="rounded-lg border border-border p-6 bg-card">
-          <h2 className="text-lg font-semibold text-primary mb-1">Status de verificação por máquina (%)</h2>
-          <p className="text-xs text-muted-foreground mb-4">Apenas máquinas com registros no período selecionado.</p>
-          {chartData.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Sem dados no período.</p>
-          ) : (
-            <div style={{ width: "100%", height: Math.max(280, chartData.length * 28 + 80) }}>
-              <ResponsiveContainer>
-                <BarChart data={chartData} layout="vertical" stackOffset="expand" margin={{ left: 8, right: 16, top: 8, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tickFormatter={(v) => `${Math.round(v * 100)}%`} domain={[0, 1]} />
-                  <YAxis type="category" dataKey="codigo" width={80} />
-                  <Tooltip
-                    formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
-                    labelFormatter={(label, payload) => {
-                      const t = payload?.[0]?.payload?.total;
-                      return `${label} · ${t ?? 0} manut.`;
-                    }}
-                  />
-                  <Legend />
-                  <Bar dataKey="Liberada" stackId="s" fill={STATUS_COLORS["Liberada"]} />
-                  <Bar dataKey="Liberada com Pendência" stackId="s" fill={STATUS_COLORS["Liberada com Pendência"]} />
-                  <Bar dataKey="Não Liberada" stackId="s" fill={STATUS_COLORS["Não Liberada"]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </section>
-
-        {/* Últimas manutenções */}
-        <section className="rounded-lg border border-border p-6 bg-card">
-          <h2 className="text-lg font-semibold text-primary mb-3">Últimas manutenções</h2>
-          {manuts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma manutenção no período.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left border-b border-border">
-                    <th className="py-2 pr-4">Data</th>
-                    <th className="py-2 pr-4">Máquina</th>
-                    <th className="py-2 pr-4">Tipo</th>
-                    <th className="py-2 pr-4">Turno</th>
-                    <th className="py-2 pr-4">Usuário</th>
-                    <th className="py-2 pr-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {manuts.slice(0, 20).map((m) => (
-                    <tr key={m.id} className="border-b border-border/50">
-                      <td className="py-2 pr-4">{new Date(m.data_hora).toLocaleString("pt-BR")}</td>
-                      <td className="py-2 pr-4 font-medium">{m.maquinas?.codigo ?? "—"}</td>
-                      <td className="py-2 pr-4">{m.maquinas ? TIPO_LABEL[m.maquinas.tipo] : "—"}</td>
-                      <td className="py-2 pr-4">{m.turno}</td>
-                      <td className="py-2 pr-4">{m.profiles?.nome_completo ?? "—"}</td>
-                      <td className="py-2 pr-4">
-                        <span
-                          className="inline-block px-2 py-0.5 rounded text-xs font-medium text-white"
-                          style={{ backgroundColor: STATUS_COLORS[m.status_resultado] }}
-                        >
-                          {m.status_resultado}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <div className="rounded-lg border border-border overflow-x-auto bg-card">
+          <table className="w-full text-sm">
+            <thead className="bg-muted">
+              <tr className="text-left">
+                <Th>Máquina</Th>
+                <Th>Turno -2</Th>
+                <Th>Turno -1</Th>
+                <Th>Turno Atual</Th>
+                <Th>Última Verificação</Th>
+                <Th>Status Atual</Th>
+                <Th>Verificador</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map((l) => (
+                <tr
+                  key={l.maquina.id}
+                  className="border-t border-border"
+                  style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
+                  title={l.hoje ? "Verificação registrada hoje" : undefined}
+                >
+                  <td className="px-3 py-2 font-semibold">
+                    {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" aria-label="Verificada hoje" />}
+                    {l.maquina.codigo}
+                  </td>
+                  <StatusCell value={l.turno2} />
+                  <StatusCell value={l.turno1} />
+                  <StatusCell value={l.turnoAtual} />
+                  <td className="px-3 py-2 whitespace-nowrap">{l.ultimaData ? formatDateTime(l.ultimaData) : "—"}</td>
+                  <td className="px-3 py-2">
+                    <StatusBadge status={l.statusVisual} />
+                  </td>
+                  <td className="px-3 py-2">{l.verificador}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </main>
     </div>
   );
 }
 
-function KpiCard({ label, value, accent }: { label: string; value: string | number; accent?: "green" | "yellow" | "red" }) {
-  const color =
-    accent === "green" ? "text-green-700" :
-    accent === "yellow" ? "text-yellow-700" :
-    accent === "red" ? "text-red-700" : "text-primary";
+function Th({ children }: { children: React.ReactNode }) {
+  return <th className="px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground font-semibold">{children}</th>;
+}
+
+function StatusCell({ value }: { value: StatusResultado | null }) {
+  if (!value) return <td className="px-3 py-2 text-muted-foreground">—</td>;
   return (
-    <div className="rounded-lg border border-border p-4 bg-card">
-      <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className={`text-3xl font-bold mt-1 ${color}`}>{value}</p>
+    <td className="px-3 py-2">
+      <span
+        className="inline-block px-2 py-0.5 rounded text-xs font-semibold"
+        style={{ backgroundColor: STATUS_BG[value], color: STATUS_TEXT[value] }}
+      >
+        {value.toUpperCase()}
+      </span>
+    </td>
+  );
+}
+
+function StatusBadge({ status }: { status: StatusVisual }) {
+  return (
+    <span
+      className="inline-block px-2 py-1 rounded text-xs font-bold tracking-wide"
+      style={{ backgroundColor: STATUS_BG[status], color: STATUS_TEXT[status] }}
+    >
+      {status.toUpperCase()}
+    </span>
+  );
+}
+
+function Legend() {
+  const items: StatusVisual[] = ["Liberada", "Liberada com Pendência", "Verificação Pendente", "Manutenção", "Não Liberada"];
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      {items.map((s) => (
+        <span key={s} className="inline-flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded" style={{ backgroundColor: STATUS_BG[s] }} />
+          <span className="text-muted-foreground">{s}</span>
+        </span>
+      ))}
+      <span className="inline-flex items-center gap-1 ml-2">
+        <span className="inline-block w-3 h-3 rounded bg-blue-500" />
+        <span className="text-muted-foreground">Verificada hoje</span>
+      </span>
     </div>
   );
 }
