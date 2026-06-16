@@ -8,6 +8,7 @@ import type {
   Maquina,
   StatusResultado,
 } from "@/lib/db/types";
+import { sortMaquinas } from "@/lib/sortMaquinas";
 
 export const Route = createFileRoute("/tv")({
   component: TvPage,
@@ -77,7 +78,7 @@ function TvPage() {
         .limit(2000),
       supabase.from("alertas_corretivos").select("*").eq("status", "Em Aberto"),
     ]);
-    setMaquinas((maq as Maquina[]) ?? []);
+    setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
     setManuts((m as unknown as ManutRow[]) ?? []);
     setAlertas((ale as AlertaCorretivo[]) ?? []);
   }, [user]);

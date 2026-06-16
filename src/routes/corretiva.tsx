@@ -96,7 +96,7 @@ function CorretivaPage() {
     if (!user) return;
     (async () => {
       const { data: maq } = await supabase.from("maquinas").select("*").order("codigo");
-      if (maq) setMaquinas(maq as Maquina[]);
+      if (maq) setMaquinas(sortMaquinas(maq as Maquina[]));
     })();
     fetchAlertas();
   }, [user, fetchAlertas]);

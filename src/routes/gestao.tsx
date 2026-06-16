@@ -100,7 +100,7 @@ export function PainelGerencialBody() {
         .limit(5000),
       supabase.from("alertas_corretivos").select("*"),
     ]);
-    setMaquinas((maq as Maquina[]) ?? []);
+    setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
     setManuts((m as unknown as ManutRow[]) ?? []);
     setAlertas((ale as AlertaCorretivo[]) ?? []);
     setCarregando(false);
