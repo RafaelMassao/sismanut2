@@ -38,15 +38,47 @@ function PainelGerencial() {
   const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (loading) return;
+    if (!user) navigate({ to: "/login" });
+  }, [user, loading, navigate]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
+  }
+  return (
+    <div className="min-h-screen bg-white">
+      <header className="border-b-2 border-primary">
+        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-primary">Painel Gerencial — Usinagem I</h1>
+            <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <Link to="/manutencao" className="btn-senai">Manutenção</Link>
+            <button
+              onClick={() => signOut().then(() => navigate({ to: "/login" }))}
+              className="px-4 py-2 rounded-md border border-border hover:bg-muted text-sm"
+            >
+              Sair
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="max-w-7xl mx-auto px-6 py-6"><PainelGerencialBody /></main>
+    </div>
+  );
+}
+
+export function PainelGerencialBody() {
+  const { user } = useAuth();
+
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
   const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
   const [carregando, setCarregando] = useState(false);
 
-  useEffect(() => {
-    if (loading) return;
-    if (!user) navigate({ to: "/login" });
-  }, [user, loading, navigate]);
+
 
   const fetchData = useCallback(async () => {
     if (!user) return;
