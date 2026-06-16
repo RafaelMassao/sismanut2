@@ -100,6 +100,18 @@ export function PainelGerencialBody() {
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
+  // Realtime: refetch quando qualquer registro relevante muda
+  useEffect(() => {
+    if (!user) return;
+    const ch = supabase
+      .channel("painel-gerencial")
+      .on("postgres_changes", { event: "*", schema: "public", table: "manutencoes_autonomas" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "alertas_corretivos" }, () => fetchData())
+      .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () => fetchData())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [user, fetchData]);
+
   // Contagens
   const total = manuts.length;
   const countByFuncao = (f: Funcao) => manuts.filter((x) => x.profiles?.funcao === f).length;
