@@ -165,10 +165,10 @@ function TvPage() {
               <thead className="bg-muted sticky top-0">
                 <tr>
                   <Th className="w-[16%]">Máquina</Th>
-                  <Th className="w-[11%] text-center">Turno -2</Th>
-                  <Th className="w-[11%] text-center">Turno -1</Th>
-                  <Th className="w-[11%] text-center">Turno Atual</Th>
-                  <Th className="w-[14%] text-center">Última</Th>
+                  <Th className="w-[11%]">Turno -2</Th>
+                  <Th className="w-[11%]">Turno -1</Th>
+                  <Th className="w-[11%]">Turno Atual</Th>
+                  <Th className="w-[14%]">Última</Th>
                   <Th className="w-[19%]">Status Atual</Th>
                   <Th className="w-[18%]">Verificador</Th>
                 </tr>
@@ -180,7 +180,7 @@ function TvPage() {
                     className="border-t border-border"
                     style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                   >
-                    <td className="px-2 py-1 font-bold text-base truncate">
+                    <td className="px-2 py-1 font-bold text-base truncate text-center">
                       {l.maquina.codigo}
                     </td>
                     <StatusCell value={l.turno2} />
@@ -212,7 +212,7 @@ function TvPage() {
 
 function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <th className={`px-3 py-2 text-left text-xs uppercase tracking-wider text-muted-foreground font-bold ${className ?? ""}`}>
+    <th className={`px-3 py-2 text-center text-xs uppercase tracking-wider text-muted-foreground font-bold ${className ?? ""}`}>
       {children}
     </th>
   );
