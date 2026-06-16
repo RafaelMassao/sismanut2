@@ -164,10 +164,10 @@ function TvPage() {
               <thead className="bg-muted sticky top-0">
                 <tr>
                   <Th className="w-[16%]">Máquina</Th>
-                  <Th className="w-[11%]">Turno -2</Th>
-                  <Th className="w-[11%]">Turno -1</Th>
-                  <Th className="w-[11%]">Turno Atual</Th>
-                  <Th className="w-[14%]">Última</Th>
+                  <Th className="w-[11%] text-center">Turno -2</Th>
+                  <Th className="w-[11%] text-center">Turno -1</Th>
+                  <Th className="w-[11%] text-center">Turno Atual</Th>
+                  <Th className="w-[14%] text-center">Última</Th>
                   <Th className="w-[19%]">Status Atual</Th>
                   <Th className="w-[18%]">Verificador</Th>
                 </tr>
