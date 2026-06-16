@@ -53,6 +53,7 @@ function PainelGerencial() {
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando…</div>;
   }
+  const isGestao = profile?.funcao === "Gestão";
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b-2 border-primary">
@@ -62,7 +63,7 @@ function PainelGerencial() {
             <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
           </div>
           <div className="flex items-center gap-1">
-            <Link to="/manutencao" className="btn-senai">Manutenção</Link>
+            {!isGestao && <Link to="/manutencao" className="btn-senai">Manutenção</Link>}
             <button
               onClick={() => signOut().then(() => navigate({ to: "/login" }))}
               className="px-4 py-2 rounded-md border border-border hover:bg-muted text-sm"
