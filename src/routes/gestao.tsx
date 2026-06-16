@@ -159,37 +159,92 @@ export function PainelGerencialBody() {
 
   const [openRelatorio, setOpenRelatorio] = useState<null | "Em Aberto" | "Finalizada">(null);
   const maquinaMap = useMemo(() => {
-    const map = new Map<string, string>();
-    maquinas.forEach((m) => map.set(m.id, m.codigo));
+    const map = new Map<string, { codigo: string; tipo: string }>();
+    maquinas.forEach((m) => map.set(m.id, { codigo: m.codigo, tipo: m.tipo }));
     return map;
   }, [maquinas]);
 
+  // Filtros do dashboard de Finalizadas
+  const [fTipo, setFTipo] = useState<string>("todos");
+  const [fMaquina, setFMaquina] = useState<string>("todas");
+  const [fInicio, setFInicio] = useState<string>("");
+  const [fFim, setFFim] = useState<string>("");
+  const [fBusca, setFBusca] = useState<string>("");
+
+  const resetFiltros = () => {
+    setFTipo("todos"); setFMaquina("todas"); setFInicio(""); setFFim(""); setFBusca("");
+  };
+
   const alertasDoRelatorio = useMemo(() => {
     if (!openRelatorio) return [];
-    return alertas
-      .filter((a) => a.status === openRelatorio)
-      .sort((a, b) => {
-        const da = openRelatorio === "Finalizada"
-          ? new Date(b.data_finalizacao ?? b.data_abertura).getTime()
-          : new Date(b.data_abertura).getTime();
-        const db = openRelatorio === "Finalizada"
-          ? new Date(a.data_finalizacao ?? a.data_abertura).getTime()
-          : new Date(a.data_abertura).getTime();
-        return da - db;
-      });
-  }, [alertas, openRelatorio]);
+    const base = alertas.filter((a) => a.status === openRelatorio);
+    const filtered = openRelatorio === "Finalizada"
+      ? base.filter((a) => {
+          const info = maquinaMap.get(a.maquina_id);
+          if (fTipo !== "todos" && info?.tipo !== fTipo) return false;
+          if (fMaquina !== "todas" && a.maquina_id !== fMaquina) return false;
+          const ref = new Date(a.data_finalizacao ?? a.data_abertura);
+          if (fInicio && ref < new Date(fInicio + "T00:00:00")) return false;
+          if (fFim && ref > new Date(fFim + "T23:59:59")) return false;
+          if (fBusca.trim()) {
+            const q = fBusca.toLowerCase();
+            const txt = `${a.descricao_problema ?? ""} ${a.numero_chamado ?? ""} ${info?.codigo ?? ""}`.toLowerCase();
+            if (!txt.includes(q)) return false;
+          }
+          return true;
+        })
+      : base;
+    return filtered.sort((a, b) => {
+      const da = openRelatorio === "Finalizada"
+        ? new Date(b.data_finalizacao ?? b.data_abertura).getTime()
+        : new Date(b.data_abertura).getTime();
+      const db = openRelatorio === "Finalizada"
+        ? new Date(a.data_finalizacao ?? a.data_abertura).getTime()
+        : new Date(a.data_abertura).getTime();
+      return da - db;
+    });
+  }, [alertas, openRelatorio, maquinaMap, fTipo, fMaquina, fInicio, fFim, fBusca]);
 
-  // Para "Finalizadas": ranking de máquinas com mais chamados (recorrentes)
+  // Ranking de máquinas (aplica filtros)
   const rankingMaquinas = useMemo(() => {
     if (openRelatorio !== "Finalizada") return [];
     const counts = new Map<string, number>();
-    alertas
-      .filter((a) => a.status === "Finalizada")
-      .forEach((a) => counts.set(a.maquina_id, (counts.get(a.maquina_id) ?? 0) + 1));
+    alertasDoRelatorio.forEach((a) => counts.set(a.maquina_id, (counts.get(a.maquina_id) ?? 0) + 1));
     return Array.from(counts.entries())
-      .map(([id, qtd]) => ({ codigo: maquinaMap.get(id) ?? "—", qtd }))
+      .map(([id, qtd]) => ({ codigo: maquinaMap.get(id)?.codigo ?? "—", qtd }))
       .sort((a, b) => b.qtd - a.qtd);
-  }, [alertas, openRelatorio, maquinaMap]);
+  }, [alertasDoRelatorio, openRelatorio, maquinaMap]);
+
+  // Evolução mensal
+  const evolucaoMensal = useMemo(() => {
+    if (openRelatorio !== "Finalizada") return [];
+    const counts = new Map<string, number>();
+    alertasDoRelatorio.forEach((a) => {
+      const d = new Date(a.data_finalizacao ?? a.data_abertura);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([mes, qtd]) => ({ mes, qtd }));
+  }, [alertasDoRelatorio, openRelatorio]);
+
+  // Tempo médio de resolução (horas)
+  const tempoMedioHoras = useMemo(() => {
+    if (openRelatorio !== "Finalizada") return 0;
+    const com = alertasDoRelatorio.filter((a) => a.data_finalizacao);
+    if (com.length === 0) return 0;
+    const total = com.reduce((acc, a) => {
+      const ms = new Date(a.data_finalizacao!).getTime() - new Date(a.data_abertura).getTime();
+      return acc + Math.max(0, ms);
+    }, 0);
+    return total / com.length / 3600000;
+  }, [alertasDoRelatorio, openRelatorio]);
+
+  const maquinasUnicas = useMemo(
+    () => new Set(alertasDoRelatorio.map((a) => a.maquina_id)).size,
+    [alertasDoRelatorio],
+  );
 
   return (
     <div className="space-y-6">
