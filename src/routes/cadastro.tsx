@@ -40,12 +40,12 @@ function CadastroPage() {
       return;
     }
     // Cria o profile (RLS exige id = auth.uid())
-    const { error: pErr } = await supabase.from("profiles").insert({
+    const { error: pErr } = await supabase.from("profiles").insert([{
       id: data.user.id,
       ni_matricula: matricula.trim(),
       nome_completo: nome.trim(),
       funcao,
-    });
+    }] as never);
     setBusy(false);
     if (pErr) {
       setErr("Cadastro criado mas falhou perfil: " + pErr.message);
