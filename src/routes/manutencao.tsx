@@ -76,12 +76,19 @@ function ManutencaoPage() {
     if (!loading && !user) navigate({ to: "/login" });
   }, [user, loading, navigate]);
 
-  // ----- carregar máquinas -----
+  // ----- carregar máquinas + máquinas bloqueadas por corretiva -----
+  const [bloqueadas, setBloqueadas] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data: maq } = await supabase.from("maquinas").select("*").order("codigo");
-      if (maq) setMaquinas(maq as Maquina[]);
+      const [maqRes, alertRes] = await Promise.all([
+        supabase.from("maquinas").select("*").order("codigo"),
+        supabase.from("alertas_corretivos").select("maquina_id").eq("status", "Em Aberto"),
+      ]);
+      if (maqRes.data) setMaquinas(maqRes.data as Maquina[]);
+      if (alertRes.data) {
+        setBloqueadas(new Set((alertRes.data as { maquina_id: string }[]).map((r) => r.maquina_id)));
+      }
     })();
   }, [user]);
 
@@ -328,9 +335,14 @@ function ManutencaoPage() {
                       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase">
                         {tp} — {TIPO_LABEL[tp]}
                       </div>
-                      {maquinasAgrupadas[tp].map((m) => (
-                        <SelectItem key={m.id} value={m.id}>{m.codigo}</SelectItem>
-                      ))}
+                      {maquinasAgrupadas[tp].map((m) => {
+                        const bloq = bloqueadas.has(m.id);
+                        return (
+                          <SelectItem key={m.id} value={m.id} disabled={bloq}>
+                            {m.codigo}{bloq ? " — em corretiva" : ""}
+                          </SelectItem>
+                        );
+                      })}
                     </div>
                   ))}
                 </SelectContent>

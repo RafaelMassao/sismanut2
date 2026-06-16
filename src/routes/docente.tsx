@@ -29,9 +29,9 @@ function DocenteHome() {
           <Link to="/manutencao" className="btn-senai h-32 text-lg flex items-center justify-center text-center">
             Manutenção Autônoma
           </Link>
-          <button className="btn-senai h-32 text-lg opacity-60 cursor-not-allowed" disabled>
-            Inserir Alerta (em breve)
-          </button>
+          <Link to="/corretiva" className="btn-senai h-32 text-lg flex items-center justify-center text-center">
+            Alertas Corretivos
+          </Link>
           <button className="btn-senai h-32 text-lg opacity-60 cursor-not-allowed" disabled>
             Análise de Dados (em breve)
           </button>
