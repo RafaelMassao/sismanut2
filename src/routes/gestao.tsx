@@ -8,6 +8,7 @@ import type {
   Maquina,
   Funcao,
 } from "@/lib/db/types";
+import { sortMaquinas } from "@/lib/sortMaquinas";
 import {
   BarChart,
   Bar,

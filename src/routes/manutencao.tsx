@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Maquina, MachineType, Turno, ManutencaoAutonoma } from "@/lib/db/types";
+import { sortMaquinas } from "@/lib/sortMaquinas";
 import {
   CHECKLISTS,
   calcularStatus,
