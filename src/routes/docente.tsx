@@ -1,7 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/hooks/useAuth";
 import { useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/docente")({
   component: DocenteHome,
@@ -27,13 +26,16 @@ function DocenteHome() {
           </button>
         </header>
         <div className="grid sm:grid-cols-3 gap-4">
-          <button className="btn-senai h-32 text-lg">Manutenção Autônoma</button>
-          <button className="btn-senai h-32 text-lg">Inserir Alerta</button>
-          <button className="btn-senai h-32 text-lg">Análise de Dados</button>
+          <Link to="/manutencao" className="btn-senai h-32 text-lg flex items-center justify-center text-center">
+            Manutenção Autônoma
+          </Link>
+          <button className="btn-senai h-32 text-lg opacity-60 cursor-not-allowed" disabled>
+            Inserir Alerta (em breve)
+          </button>
+          <button className="btn-senai h-32 text-lg opacity-60 cursor-not-allowed" disabled>
+            Análise de Dados (em breve)
+          </button>
         </div>
-        <p className="text-center text-sm text-muted-foreground mt-8">
-          Telas serão implementadas na próxima etapa.
-        </p>
       </div>
     </div>
   );
