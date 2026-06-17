@@ -37,6 +37,10 @@ interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
 }
 
+interface AlertaRow extends AlertaCorretivo {
+  profiles?: { nome_completo: string } | null;
+}
+
 function isToday(iso: string): boolean {
   const d = new Date(iso);
   const n = new Date();
@@ -72,7 +76,7 @@ function TvPage() {
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
-  const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
+  const [alertas, setAlertas] = useState<AlertaRow[]>([]);
   const [now, setNow] = useState(() => new Date());
 
   const fetchData = useCallback(async () => {
@@ -84,11 +88,14 @@ function TvPage() {
         .select("*, profiles(nome_completo)")
         .order("data_hora", { ascending: false })
         .limit(2000),
-      supabase.from("alertas_corretivos").select("*").eq("status", "Em Aberto"),
+      supabase
+        .from("alertas_corretivos")
+        .select("*, profiles:usuario_abertura_id(nome_completo)")
+        .eq("status", "Em Aberto"),
     ]);
     setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
     setManuts((m as unknown as ManutRow[]) ?? []);
-    setAlertas((ale as AlertaCorretivo[]) ?? []);
+    setAlertas((ale as unknown as AlertaRow[]) ?? []);
   }, [user]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
@@ -110,7 +117,13 @@ function TvPage() {
   }, [user, fetchData]);
 
   const linhas = useMemo(() => {
-    const corretivasAbertas = new Set(alertas.map((a) => a.maquina_id));
+    const corretivasPorMaquina = new Map<string, AlertaRow>();
+    for (const a of alertas) {
+      const existente = corretivasPorMaquina.get(a.maquina_id);
+      if (!existente || new Date(a.data_abertura).getTime() > new Date(existente.data_abertura).getTime()) {
+        corretivasPorMaquina.set(a.maquina_id, a);
+      }
+    }
     return maquinas.map((m) => {
       const itens = manuts
         .filter((x) => x.maquina_id === m.id)
@@ -118,22 +131,28 @@ function TvPage() {
       const atual = itens[0];
       const ant1 = itens[1];
       const ant2 = itens[2];
+      const alertaAberto = corretivasPorMaquina.get(m.id);
 
       let statusVisual: StatusVisual;
-      if (corretivasAbertas.has(m.id)) statusVisual = "Indicação de Manutenção";
+      if (alertaAberto) statusVisual = "Indicação de Manutenção";
       else if (!atual) statusVisual = "Verificação Pendente";
       else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
       else statusVisual = atual.status_resultado;
+
+      const ultimaData = alertaAberto ? alertaAberto.data_abertura : (atual?.data_hora ?? null);
+      const verificador = alertaAberto
+        ? (alertaAberto.profiles?.nome_completo ?? "—")
+        : (atual?.profiles?.nome_completo ?? "—");
 
       return {
         maquina: m,
         turnoAtual: atual?.status_resultado ?? null,
         turno1: ant1?.status_resultado ?? null,
         turno2: ant2?.status_resultado ?? null,
-        ultimaData: atual?.data_hora ?? null,
-        verificador: atual?.profiles?.nome_completo ?? "—",
+        ultimaData,
+        verificador,
         statusVisual,
-        hoje: atual ? isToday(atual.data_hora) : false,
+        hoje: alertaAberto ? isToday(alertaAberto.data_abertura) : (atual ? isToday(atual.data_hora) : false),
       };
     });
   }, [maquinas, manuts, alertas]);
