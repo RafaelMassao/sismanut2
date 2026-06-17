@@ -76,7 +76,7 @@ function TvPage() {
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
-  const [alertas, setAlertas] = useState<AlertaCorretivo[]>([]);
+  const [alertas, setAlertas] = useState<AlertaRow[]>([]);
   const [now, setNow] = useState(() => new Date());
 
   const fetchData = useCallback(async () => {
