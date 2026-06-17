@@ -54,8 +54,15 @@ function formatDateTime(iso: string): string {
 }
 
 function TvPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
+
+  const handleSecretLogout = async () => {
+    if (window.confirm("Deseja sair e fazer login com outro usuário?")) {
+      await signOut();
+      navigate({ to: "/login", replace: true });
+    }
+  };
 
   useEffect(() => {
     if (loading) return;
@@ -145,7 +152,7 @@ function TvPage() {
           className="bg-white text-black flex flex-col"
           style={{ aspectRatio: "16 / 9", width: "100%", height: "100%", maxWidth: "calc(100vh * 16 / 9)", maxHeight: "calc(100vw * 9 / 16)" }}
         >
-          <header className="flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
+          <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
             <div>
               <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — SENAI</div>
               <div className="text-xs opacity-80">Atualização automática</div>
@@ -157,8 +164,17 @@ function TvPage() {
               <div className="text-xs opacity-80">
                 {now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
               </div>
+              <button
+                type="button"
+                onClick={handleSecretLogout}
+                aria-label="Sair"
+                title=""
+                className="absolute opacity-0 cursor-default"
+                style={{ top: 0, right: 0, width: 48, height: 48 }}
+              />
             </div>
           </header>
+
 
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-sm table-fixed border-collapse">
