@@ -103,6 +103,56 @@ function AdminPage() {
     toast.success("Função atualizada");
   };
 
+  const startEdit = (p: Profile) => {
+    setEditingId(p.id);
+    setEditNome(p.nome_completo);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditNome("");
+  };
+
+  const saveNome = async (id: string) => {
+    const nome = editNome.trim();
+    if (!nome) {
+      toast.error("Nome não pode ficar vazio");
+      return;
+    }
+    setSavingId(id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ nome_completo: nome } as never)
+      .eq("id", id);
+    setSavingId(null);
+    if (error) {
+      toast.error("Falha ao atualizar nome: " + error.message);
+      return;
+    }
+    setProfiles((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, nome_completo: nome } : p)),
+    );
+    toast.success("Nome atualizado");
+    cancelEdit();
+  };
+
+  const handleDelete = async (p: Profile) => {
+    if (p.id === profile?.id) {
+      toast.error("Você não pode excluir sua própria conta");
+      return;
+    }
+    if (!window.confirm(`Excluir o usuário "${p.nome_completo}" (${p.ni_matricula})? Esta ação não pode ser desfeita.`)) return;
+    setSavingId(p.id);
+    const { error } = await supabase.from("profiles").delete().eq("id", p.id);
+    setSavingId(null);
+    if (error) {
+      toast.error("Falha ao excluir: " + error.message);
+      return;
+    }
+    setProfiles((prev) => prev.filter((x) => x.id !== p.id));
+    toast.success("Usuário excluído");
+  };
+
   if (loading || !profile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
