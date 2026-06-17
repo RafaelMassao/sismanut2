@@ -161,7 +161,7 @@ function TvPage() {
                 className="h-12 w-auto shrink-0 bg-white rounded px-2 py-1"
               />
               <div className="min-w-0">
-                <div className="text-2xl font-black tracking-wide truncate">PAINEL OPERACIONAL VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
+                <div className="text-2xl font-black tracking-wide truncate">PAINEL OPERACIONAL DE VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
                 <div className="text-xs opacity-80">Atualização automática</div>
               </div>
             </div>
