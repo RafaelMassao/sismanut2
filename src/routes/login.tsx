@@ -76,7 +76,7 @@ function LoginPage() {
             onClick={() => setTab("gestao")}
             className={`flex-1 py-2 font-semibold ${tab === "gestao" ? "text-primary border-b-2 border-primary" : "text-muted-foreground"}`}
           >
-            Gestão
+            Admin
           </button>
         </div>
 
