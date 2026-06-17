@@ -9,7 +9,7 @@ import type {
   StatusResultado,
 } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
-import senaiLogo from "@/assets/senai-logo.png.asset.json";
+import senaiLogo from "@/assets/senai-logo.png";
 
 export const Route = createFileRoute("/tv")({
   component: TvPage,
@@ -156,7 +156,7 @@ function TvPage() {
           <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground gap-4">
             <div className="flex items-center gap-4 min-w-0">
               <img
-                src={senaiLogo.url}
+                src={senaiLogo}
                 alt="SENAI"
                 className="h-12 w-auto shrink-0 bg-white rounded px-2 py-1"
               />
