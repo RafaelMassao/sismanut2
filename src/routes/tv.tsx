@@ -2,12 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import type {
-  ManutencaoAutonoma,
-  AlertaCorretivo,
-  Maquina,
-  StatusResultado,
-} from "@/lib/db/types";
+import type { ManutencaoAutonoma, AlertaCorretivo, Maquina, StatusResultado } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
 import senaiLogo from "@/assets/senai-logo.png";
 
@@ -18,7 +13,7 @@ export const Route = createFileRoute("/tv")({
 type StatusVisual = StatusResultado | "Verificação Pendente" | "Indicação de Manutenção";
 
 const STATUS_BG: Record<StatusVisual, string> = {
-  "Liberada": "#16a34a",
+  Liberada: "#16a34a",
   "Liberada com Pendência": "#eab308",
   "Verificação Pendente": "#9ca3af",
   "Indicação de Manutenção": "#7c3aed",
@@ -26,7 +21,7 @@ const STATUS_BG: Record<StatusVisual, string> = {
 };
 
 const STATUS_TEXT: Record<StatusVisual, string> = {
-  "Liberada": "#ffffff",
+  Liberada: "#ffffff",
   "Liberada com Pendência": "#1f2937",
   "Verificação Pendente": "#ffffff",
   "Indicação de Manutenção": "#ffffff",
@@ -44,7 +39,11 @@ interface AlertaRow extends AlertaCorretivo {
 function isToday(iso: string): boolean {
   const d = new Date(iso);
   const n = new Date();
-  return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+  return (
+    d.getFullYear() === n.getFullYear() &&
+    d.getMonth() === n.getMonth() &&
+    d.getDate() === n.getDate()
+  );
 }
 
 function daysSince(iso: string): number {
@@ -53,8 +52,10 @@ function daysSince(iso: string): number {
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("pt-BR", {
-    day: "2-digit", month: "2-digit",
-    hour: "2-digit", minute: "2-digit",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   });
 }
 
@@ -98,7 +99,9 @@ function TvPage() {
     setAlertas((ale as unknown as AlertaRow[]) ?? []);
   }, [user]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 30_000);
@@ -109,18 +112,31 @@ function TvPage() {
     if (!user) return;
     const ch = supabase
       .channel("painel-tv")
-      .on("postgres_changes", { event: "*", schema: "public", table: "manutencoes_autonomas" }, () => fetchData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "alertas_corretivos" }, () => fetchData())
-      .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () => fetchData())
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "manutencoes_autonomas" },
+        () => fetchData(),
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "alertas_corretivos" }, () =>
+        fetchData(),
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () =>
+        fetchData(),
+      )
       .subscribe();
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
   }, [user, fetchData]);
 
   const linhas = useMemo(() => {
     const corretivasPorMaquina = new Map<string, AlertaRow>();
     for (const a of alertas) {
       const existente = corretivasPorMaquina.get(a.maquina_id);
-      if (!existente || new Date(a.data_abertura).getTime() > new Date(existente.data_abertura).getTime()) {
+      if (
+        !existente ||
+        new Date(a.data_abertura).getTime() > new Date(existente.data_abertura).getTime()
+      ) {
         corretivasPorMaquina.set(a.maquina_id, a);
       }
     }
@@ -152,7 +168,11 @@ function TvPage() {
         ultimaData,
         verificador,
         statusVisual,
-        hoje: alertaAberto ? isToday(alertaAberto.data_abertura) : (atual ? isToday(atual.data_hora) : false),
+        hoje: alertaAberto
+          ? isToday(alertaAberto.data_abertura)
+          : atual
+            ? isToday(atual.data_hora)
+            : false,
       };
     });
   }, [maquinas, manuts, alertas]);
@@ -170,7 +190,13 @@ function TvPage() {
       <div className="w-full h-full flex items-center justify-center">
         <div
           className="bg-white text-black flex flex-col"
-          style={{ aspectRatio: "16 / 9", width: "100%", height: "100%", maxWidth: "calc(100vh * 16 / 9)", maxHeight: "calc(100vw * 9 / 16)" }}
+          style={{
+            aspectRatio: "16 / 9",
+            width: "100%",
+            height: "100%",
+            maxWidth: "calc(100vh * 16 / 9)",
+            maxHeight: "calc(100vw * 9 / 16)",
+          }}
         >
           <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground gap-4">
             <div className="flex items-center gap-4 min-w-0">
@@ -180,7 +206,9 @@ function TvPage() {
                 className="h-12 w-auto shrink-0 bg-white rounded px-2 py-1"
               />
               <div className="min-w-0">
-                <div className="text-2xl font-black tracking-wide truncate">PAINEL OPERACIONAL DE VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
+                <div className="text-2xl font-black tracking-wide truncate">
+                  PAINEL OPERACIONAL DE VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"
+                </div>
                 <div className="text-lg font-bold opacity-90">USINAGEM 1</div>
               </div>
             </div>
@@ -189,7 +217,11 @@ function TvPage() {
                 {now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
               </div>
               <div className="text-xs opacity-80">
-                {now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
+                {now.toLocaleDateString("pt-BR", {
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "long",
+                })}
               </div>
               <button
                 type="button"
@@ -201,7 +233,6 @@ function TvPage() {
               />
             </div>
           </header>
-
 
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-sm table-fixed border-collapse">
@@ -223,8 +254,14 @@ function TvPage() {
                     className="border-t border-border"
                     style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                   >
-                    <td className="px-2 py-1 font-bold text-base truncate text-center">
-                      {l.maquina.codigo}
+                    <td className="relative px-2 py-1 font-bold text-base text-center">
+                      <span className="block truncate px-6">{l.maquina.codigo}</span>
+                      {l.hoje && (
+                        <span
+                          className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-blue-600"
+                          aria-hidden="true"
+                        />
+                      )}
                     </td>
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
@@ -235,18 +272,22 @@ function TvPage() {
                     <td className="px-2 py-1 text-center">
                       <span
                         className="inline-block px-2 py-0.5 rounded text-sm font-black tracking-wide"
-                        style={{ backgroundColor: STATUS_BG[l.statusVisual], color: STATUS_TEXT[l.statusVisual] }}
+                        style={{
+                          backgroundColor: STATUS_BG[l.statusVisual],
+                          color: STATUS_TEXT[l.statusVisual],
+                        }}
                       >
                         {l.statusVisual.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-2 py-1 truncate font-bold text-base text-center">{l.verificador}</td>
+                    <td className="px-2 py-1 truncate font-bold text-base text-center">
+                      {l.verificador}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
         </div>
       </div>
     </div>
@@ -255,7 +296,9 @@ function TvPage() {
 
 function Th({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <th className={`px-3 py-2 text-center text-xs uppercase tracking-wider text-muted-foreground font-bold ${className ?? ""}`}>
+    <th
+      className={`px-3 py-2 text-center text-xs uppercase tracking-wider text-muted-foreground font-bold ${className ?? ""}`}
+    >
       {children}
     </th>
   );
