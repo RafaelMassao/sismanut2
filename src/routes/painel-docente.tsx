@@ -14,13 +14,13 @@ export const Route = createFileRoute("/painel-docente")({
   component: PainelOperacionalPage,
 });
 
-type StatusVisual = StatusResultado | "Verificação Pendente" | "Manutenção";
+type StatusVisual = StatusResultado | "Verificação Pendente" | "Indicação de Manutenção";
 
 const STATUS_BG: Record<StatusVisual, string> = {
   "Liberada": "#16a34a",
   "Liberada com Pendência": "#eab308",
   "Verificação Pendente": "#9ca3af",
-  "Manutenção": "#7c3aed",
+  "Indicação de Manutenção": "#7c3aed",
   "Não Liberada": "#dc2626",
 };
 
@@ -28,7 +28,7 @@ const STATUS_TEXT: Record<StatusVisual, string> = {
   "Liberada": "#ffffff",
   "Liberada com Pendência": "#1f2937",
   "Verificação Pendente": "#ffffff",
-  "Manutenção": "#ffffff",
+  "Indicação de Manutenção": "#ffffff",
   "Não Liberada": "#ffffff",
 };
 
@@ -117,7 +117,7 @@ export function PainelOperacionalBody() {
       const ant2 = itens[2];
 
       let statusVisual: StatusVisual;
-      if (corretivasAbertas.has(m.id)) statusVisual = "Manutenção";
+      if (corretivasAbertas.has(m.id)) statusVisual = "Indicação de Manutenção";
       else if (!atual) statusVisual = "Verificação Pendente";
       else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
       else statusVisual = atual.status_resultado;
@@ -215,7 +215,7 @@ function StatusBadge({ status }: { status: StatusVisual }) {
 }
 
 function Legend() {
-  const items: StatusVisual[] = ["Liberada", "Liberada com Pendência", "Verificação Pendente", "Manutenção", "Não Liberada"];
+  const items: StatusVisual[] = ["Liberada", "Liberada com Pendência", "Verificação Pendente", "Indicação de Manutenção", "Não Liberada"];
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
       {items.map((s) => (
