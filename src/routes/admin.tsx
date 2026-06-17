@@ -218,25 +218,44 @@ function AdminPage() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Função</TableHead>
                 <TableHead>Cadastro</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                     {busy ? "Carregando..." : "Nenhum usuário encontrado."}
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((p) => (
+                filtered.map((p) => {
+                  const isSelf = p.id === profile.id;
+                  const isEditing = editingId === p.id;
+                  return (
                   <TableRow key={p.id}>
                     <TableCell className="font-mono">{p.ni_matricula}</TableCell>
-                    <TableCell>{p.nome_completo}</TableCell>
+                    <TableCell>
+                      {isEditing ? (
+                        <Input
+                          value={editNome}
+                          onChange={(e) => setEditNome(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveNome(p.id);
+                            if (e.key === "Escape") cancelEdit();
+                          }}
+                          autoFocus
+                          className="h-8"
+                        />
+                      ) : (
+                        p.nome_completo
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Select
                         value={p.funcao}
                         onValueChange={(v) => handleChangeFuncao(p.id, v as Funcao)}
-                        disabled={savingId === p.id || p.id === profile.id}
+                        disabled={savingId === p.id || isSelf}
                       >
                         <SelectTrigger className="w-52">
                           <SelectValue />
@@ -253,8 +272,38 @@ function AdminPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString("pt-BR")}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        {isEditing ? (
+                          <>
+                            <Button size="sm" onClick={() => saveNome(p.id)} disabled={savingId === p.id}>
+                              Salvar
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={cancelEdit}>
+                              Cancelar
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => startEdit(p)} disabled={savingId === p.id}>
+                              Editar
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => handleDelete(p)}
+                              disabled={savingId === p.id || isSelf}
+                              title={isSelf ? "Você não pode excluir sua própria conta" : "Excluir usuário"}
+                            >
+                              Excluir
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
