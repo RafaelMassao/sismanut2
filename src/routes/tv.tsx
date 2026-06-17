@@ -84,11 +84,14 @@ function TvPage() {
         .select("*, profiles(nome_completo)")
         .order("data_hora", { ascending: false })
         .limit(2000),
-      supabase.from("alertas_corretivos").select("*").eq("status", "Em Aberto"),
+      supabase
+        .from("alertas_corretivos")
+        .select("*, profiles:usuario_abertura_id(nome_completo)")
+        .eq("status", "Em Aberto"),
     ]);
     setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
     setManuts((m as unknown as ManutRow[]) ?? []);
-    setAlertas((ale as AlertaCorretivo[]) ?? []);
+    setAlertas((ale as unknown as AlertaRow[]) ?? []);
   }, [user]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
