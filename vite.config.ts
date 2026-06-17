@@ -12,4 +12,8 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Build for Vercel (serverless functions) instead of the default Cloudflare Workers target.
+  nitro: {
+    preset: "vercel",
+  },
 });
