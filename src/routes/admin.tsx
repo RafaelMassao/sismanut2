@@ -121,7 +121,6 @@ function AdminPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Link to="/manutencao" className="btn-senai">Manutenção Autônoma</Link>
             <Button
               variant="outline"
               onClick={() => signOut().then(() => navigate({ to: "/login" }))}
