@@ -37,6 +37,10 @@ interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
 }
 
+interface AlertaRow extends AlertaCorretivo {
+  profiles?: { nome_completo: string } | null;
+}
+
 function isToday(iso: string): boolean {
   const d = new Date(iso);
   const n = new Date();
