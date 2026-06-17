@@ -9,6 +9,7 @@ import type {
   StatusResultado,
 } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
+import senaiLogo from "@/assets/senai-logo.png.asset.json";
 
 export const Route = createFileRoute("/tv")({
   component: TvPage,
@@ -152,10 +153,17 @@ function TvPage() {
           className="bg-white text-black flex flex-col"
           style={{ aspectRatio: "16 / 9", width: "100%", height: "100%", maxWidth: "calc(100vh * 16 / 9)", maxHeight: "calc(100vw * 9 / 16)" }}
         >
-          <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
-            <div>
-              <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
-              <div className="text-xs opacity-80">Atualização automática</div>
+          <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground gap-4">
+            <div className="flex items-center gap-4 min-w-0">
+              <img
+                src={senaiLogo.url}
+                alt="SENAI"
+                className="h-12 w-auto shrink-0 bg-white rounded px-2 py-1"
+              />
+              <div className="min-w-0">
+                <div className="text-2xl font-black tracking-wide truncate">PAINEL OPERACIONAL — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
+                <div className="text-xs opacity-80">Atualização automática</div>
+              </div>
             </div>
             <div className="text-right">
               <div className="text-3xl font-bold tabular-nums">
