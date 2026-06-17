@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,6 +45,8 @@ function AdminPage() {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<"todos" | Funcao>("todos");
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editNome, setEditNome] = useState("");
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
@@ -101,6 +103,56 @@ function AdminPage() {
     toast.success("Função atualizada");
   };
 
+  const startEdit = (p: Profile) => {
+    setEditingId(p.id);
+    setEditNome(p.nome_completo);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditNome("");
+  };
+
+  const saveNome = async (id: string) => {
+    const nome = editNome.trim();
+    if (!nome) {
+      toast.error("Nome não pode ficar vazio");
+      return;
+    }
+    setSavingId(id);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ nome_completo: nome } as never)
+      .eq("id", id);
+    setSavingId(null);
+    if (error) {
+      toast.error("Falha ao atualizar nome: " + error.message);
+      return;
+    }
+    setProfiles((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, nome_completo: nome } : p)),
+    );
+    toast.success("Nome atualizado");
+    cancelEdit();
+  };
+
+  const handleDelete = async (p: Profile) => {
+    if (p.id === profile?.id) {
+      toast.error("Você não pode excluir sua própria conta");
+      return;
+    }
+    if (!window.confirm(`Excluir o usuário "${p.nome_completo}" (${p.ni_matricula})? Esta ação não pode ser desfeita.`)) return;
+    setSavingId(p.id);
+    const { error } = await supabase.from("profiles").delete().eq("id", p.id);
+    setSavingId(null);
+    if (error) {
+      toast.error("Falha ao excluir: " + error.message);
+      return;
+    }
+    setProfiles((prev) => prev.filter((x) => x.id !== p.id));
+    toast.success("Usuário excluído");
+  };
+
   if (loading || !profile) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
@@ -121,7 +173,6 @@ function AdminPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Link to="/manutencao" className="btn-senai">Manutenção Autônoma</Link>
             <Button
               variant="outline"
               onClick={() => signOut().then(() => navigate({ to: "/login" }))}
@@ -167,25 +218,44 @@ function AdminPage() {
                 <TableHead>Nome</TableHead>
                 <TableHead>Função</TableHead>
                 <TableHead>Cadastro</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                     {busy ? "Carregando..." : "Nenhum usuário encontrado."}
                   </TableCell>
                 </TableRow>
               ) : (
-                filtered.map((p) => (
+                filtered.map((p) => {
+                  const isSelf = p.id === profile.id;
+                  const isEditing = editingId === p.id;
+                  return (
                   <TableRow key={p.id}>
                     <TableCell className="font-mono">{p.ni_matricula}</TableCell>
-                    <TableCell>{p.nome_completo}</TableCell>
+                    <TableCell>
+                      {isEditing ? (
+                        <Input
+                          value={editNome}
+                          onChange={(e) => setEditNome(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") saveNome(p.id);
+                            if (e.key === "Escape") cancelEdit();
+                          }}
+                          autoFocus
+                          className="h-8"
+                        />
+                      ) : (
+                        p.nome_completo
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Select
                         value={p.funcao}
                         onValueChange={(v) => handleChangeFuncao(p.id, v as Funcao)}
-                        disabled={savingId === p.id || p.id === profile.id}
+                        disabled={savingId === p.id || isSelf}
                       >
                         <SelectTrigger className="w-52">
                           <SelectValue />
@@ -202,8 +272,38 @@ function AdminPage() {
                     <TableCell className="text-sm text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString("pt-BR")}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex gap-2 justify-end">
+                        {isEditing ? (
+                          <>
+                            <Button size="sm" onClick={() => saveNome(p.id)} disabled={savingId === p.id}>
+                              Salvar
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={cancelEdit}>
+                              Cancelar
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => startEdit(p)} disabled={savingId === p.id}>
+                              Editar
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => handleDelete(p)}
+                              disabled={savingId === p.id || isSelf}
+                              title={isSelf ? "Você não pode excluir sua própria conta" : "Excluir usuário"}
+                            >
+                              Excluir
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
                   </TableRow>
-                ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
