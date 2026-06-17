@@ -164,8 +164,17 @@ function TvPage() {
               <div className="text-xs opacity-80">
                 {now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
               </div>
+              <button
+                type="button"
+                onClick={handleSecretLogout}
+                aria-label="Sair"
+                title=""
+                className="absolute opacity-0 cursor-default"
+                style={{ top: 0, right: 0, width: 48, height: 48 }}
+              />
             </div>
           </header>
+
 
           <div className="flex-1 min-h-0 overflow-auto">
             <table className="w-full text-sm table-fixed border-collapse">
