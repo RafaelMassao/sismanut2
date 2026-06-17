@@ -154,7 +154,7 @@ function TvPage() {
         >
           <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
             <div>
-              <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — SENAI</div>
+              <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — ESCOLA SENAI "ÍTALO BOLOGNA"</div>
               <div className="text-xs opacity-80">Atualização automática</div>
             </div>
             <div className="text-right">
