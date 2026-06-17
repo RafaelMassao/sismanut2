@@ -45,6 +45,8 @@ function AdminPage() {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<"todos" | Funcao>("todos");
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editNome, setEditNome] = useState("");
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
