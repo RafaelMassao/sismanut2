@@ -152,7 +152,7 @@ function TvPage() {
           className="bg-white text-black flex flex-col"
           style={{ aspectRatio: "16 / 9", width: "100%", height: "100%", maxWidth: "calc(100vh * 16 / 9)", maxHeight: "calc(100vw * 9 / 16)" }}
         >
-          <header className="flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
+          <header className="relative flex items-center justify-between px-6 py-3 bg-primary text-primary-foreground">
             <div>
               <div className="text-2xl font-black tracking-wide">PAINEL OPERACIONAL — SENAI</div>
               <div className="text-xs opacity-80">Atualização automática</div>
