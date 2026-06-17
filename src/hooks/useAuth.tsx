@@ -26,13 +26,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        setTimeout(() => loadProfile(s.user.id), 0);
-      } else {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // Só limpa a sessão em SIGNED_OUT explícito. Eventos como
+      // TOKEN_REFRESHED podem chegar transitoriamente com sessão nula
+      // e não devem deslogar o usuário (causa o "logout sozinho" na TV).
+      if (event === "SIGNED_OUT") {
+        setSession(null);
+        setUser(null);
         setProfile(null);
+        return;
+      }
+      if (s) {
+        setSession(s);
+        setUser(s.user ?? null);
+        if (s.user) setTimeout(() => loadProfile(s.user.id), 0);
       }
     });
     supabase.auth.getSession().then(({ data }) => {
