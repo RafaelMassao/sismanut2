@@ -262,7 +262,7 @@ export function PainelGerencialBody() {
           <Kpi label="Técnico" value={tecnico} bg="#fef08a" fg="#854d0e" />
           <Kpi label="Formação Inicial" value={fic} bg="#fed7aa" fg="#9a3412" />
           <Kpi label="Docente" value={docente} bg="#e5e7eb" fg="#1f2937" />
-          <Kpi label="Manu." value={manutencao} bg="#93c5fd" fg="#1e3a8a" />
+          <Kpi label="Manutenção Predial" value={manutencao} bg="#93c5fd" fg="#1e3a8a" />
           <Kpi
             label="Corretivas em Aberto"
             value={corretivasAbertas}
