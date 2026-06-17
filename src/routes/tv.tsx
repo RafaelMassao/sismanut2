@@ -54,8 +54,15 @@ function formatDateTime(iso: string): string {
 }
 
 function TvPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
+
+  const handleSecretLogout = async () => {
+    if (window.confirm("Deseja sair e fazer login com outro usuário?")) {
+      await signOut();
+      navigate({ to: "/login", replace: true });
+    }
+  };
 
   useEffect(() => {
     if (loading) return;
