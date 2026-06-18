@@ -260,14 +260,16 @@ function TvPage() {
                     className="border-t border-border"
                     style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                   >
-                    <td className="relative px-2 py-1 font-bold text-base text-center">
-                      <span className="block truncate px-6">{l.maquina.codigo}</span>
-                      {l.hoje && (
-                        <span
-                          className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-blue-600"
-                          aria-hidden="true"
-                        />
-                      )}
+                    <td className="px-2 py-1 font-bold text-base text-center">
+                      <span className="relative inline-block">
+                        {l.maquina.codigo}
+                        {l.hoje && (
+                          <span
+                            className="pointer-events-none absolute left-full top-1/2 ml-1.5 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-blue-600"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </span>
                     </td>
                     <StatusCell value={l.turno2} />
                     <StatusCell value={l.turno1} />
