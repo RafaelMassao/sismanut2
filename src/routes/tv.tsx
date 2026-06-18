@@ -87,31 +87,32 @@ function TvPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+    const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
     const sync = async () => {
-      // Tenta múltiplas fontes; usa o header `Date` da resposta HTTP (UTC real)
-      const sources = [
-        "https://worldtimeapi.org/api/timezone/Etc/UTC",
-        "https://www.google.com/generate_204",
-        "https://cloudflare.com/cdn-cgi/trace",
-      ];
-      for (const url of sources) {
-        try {
-          const res = await fetch(url, { cache: "no-store" });
-          const serverDate = res.headers.get("date");
-          if (serverDate) {
-            const serverMs = new Date(serverDate).getTime();
-            if (!Number.isNaN(serverMs) && !cancelled) {
-              setClockOffset(serverMs - Date.now());
-              return;
-            }
+      // Usa o próprio Supabase como fonte de hora — o header `Date` de qualquer
+      // resposta HTTP traz a hora real do servidor em UTC. Como o app já se
+      // conecta ao Supabase, a rede certamente permite esse acesso.
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+          method: "GET",
+          cache: "no-store",
+          headers: { apikey: SUPABASE_KEY },
+        });
+        const serverDate = res.headers.get("date");
+        if (serverDate) {
+          const serverMs = new Date(serverDate).getTime();
+          if (!Number.isNaN(serverMs) && !cancelled) {
+            setClockOffset(serverMs - Date.now());
           }
-        } catch {
-          // tenta próxima fonte
         }
+      } catch {
+        // Sem rede no momento — mantém o offset anterior
       }
     };
     sync();
-    const id = setInterval(sync, 60 * 60 * 1000); // re-sincroniza a cada 1h
+    const id = setInterval(sync, 15 * 60 * 1000); // re-sincroniza a cada 15 min
     return () => {
       cancelled = true;
       clearInterval(id);
