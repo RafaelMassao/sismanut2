@@ -28,6 +28,8 @@ const STATUS_TEXT: Record<StatusVisual, string> = {
   "Não Liberada": "#ffffff",
 };
 
+const TV_CLOCK_OFFSET_STORAGE_KEY = "senai-tv-clock-offset-ms";
+
 interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
 }
@@ -82,30 +84,34 @@ function TvPage() {
   // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
   // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
   // periodicamente com um servidor de hora pra não exibir horário incorreto.
-  const [clockOffset, setClockOffset] = useState(0);
-  const [now, setNow] = useState(() => new Date());
+  const [clockOffset, setClockOffset] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    const cached = window.localStorage.getItem(TV_CLOCK_OFFSET_STORAGE_KEY);
+    const parsed = cached ? Number(cached) : 0;
+    return Number.isFinite(parsed) ? parsed : 0;
+  });
+  const [now, setNow] = useState(() => new Date(Date.now() + clockOffset));
 
   useEffect(() => {
     let cancelled = false;
-    const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
-    const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
     const sync = async () => {
-      // Usa o próprio Supabase como fonte de hora — o header `Date` de qualquer
-      // resposta HTTP traz a hora real do servidor em UTC. Como o app já se
-      // conecta ao Supabase, a rede certamente permite esse acesso.
+      // Usa o próprio servidor do app como fonte de hora. Se a TV consegue abrir
+      // o painel, ela também consegue consultar este endpoint, sem depender de
+      // APIs externas ou headers bloqueados pela rede/navegador.
       try {
-        const res = await fetch(`${SUPABASE_URL}/auth/v1/health`, {
-          method: "GET",
-          cache: "no-store",
-          headers: { apikey: SUPABASE_KEY },
-        });
-        const serverDate = res.headers.get("date");
-        if (serverDate) {
-          const serverMs = new Date(serverDate).getTime();
-          if (!Number.isNaN(serverMs) && !cancelled) {
-            setClockOffset(serverMs - Date.now());
-          }
+        const localBefore = Date.now();
+        const res = await fetch(`/api/time?t=${localBefore}`, { cache: "no-store" });
+        const localAfter = Date.now();
+        if (!res.ok) return;
+
+        const data = (await res.json()) as { epochMs?: number; iso?: string };
+        const serverMs = typeof data.epochMs === "number" ? data.epochMs : Date.parse(data.iso ?? "");
+        if (!Number.isNaN(serverMs) && !cancelled) {
+          const estimatedLocalAtResponse = localBefore + (localAfter - localBefore) / 2;
+          const nextOffset = serverMs - estimatedLocalAtResponse;
+          setClockOffset(nextOffset);
+          window.localStorage.setItem(TV_CLOCK_OFFSET_STORAGE_KEY, String(nextOffset));
         }
       } catch {
         // Sem rede no momento — mantém o offset anterior
