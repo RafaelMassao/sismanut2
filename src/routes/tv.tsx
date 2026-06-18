@@ -109,6 +109,48 @@ function TvPage() {
     return () => clearInterval(id);
   }, []);
 
+  // Mantém a TV/monitor acordado: Screen Wake Lock API (Chrome/Edge/webOS recentes)
+  useEffect(() => {
+    let wakeLock: WakeLockSentinel | null = null;
+    let cancelled = false;
+
+    const request = async () => {
+      try {
+        const nav = navigator as Navigator & {
+          wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinel> };
+        };
+        if (nav.wakeLock?.request) {
+          wakeLock = await nav.wakeLock.request("screen");
+        }
+      } catch {
+        // Ignora — alguns navegadores/TVs não suportam
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && !cancelled) request();
+    };
+
+    request();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      wakeLock?.release().catch(() => {});
+    };
+  }, []);
+
+  // Fallback para Smart TVs (LG/webOS, Samsung/Tizen) que ignoram Wake Lock:
+  // movimento contínuo invisível na DOM faz a TV considerar que há atividade.
+  const [keepAliveTick, setKeepAliveTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setKeepAliveTick((t) => (t + 1) % 1000), 20_000);
+    return () => clearInterval(id);
+  }, []);
+
+
+
   useEffect(() => {
     if (!user) return;
     const ch = supabase
@@ -188,6 +230,12 @@ function TvPage() {
 
   return (
     <div className="fixed inset-0 bg-black overflow-hidden">
+      {/* Pixel invisível que se move periodicamente — sinaliza atividade para Smart TVs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-0 left-0 h-px w-px bg-black opacity-0"
+        style={{ transform: `translate(${keepAliveTick % 2}px, ${keepAliveTick % 2}px)` }}
+      />
       <div className="w-full h-full flex items-center justify-center">
         <div
           className="bg-white text-black flex flex-col"
