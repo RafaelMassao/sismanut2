@@ -79,7 +79,44 @@ function TvPage() {
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
+  // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
+  // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
+  // periodicamente com um servidor de hora pra não exibir horário incorreto.
+  const [clockOffset, setClockOffset] = useState(0);
   const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    let cancelled = false;
+    const sync = async () => {
+      // Tenta múltiplas fontes; usa o header `Date` da resposta HTTP (UTC real)
+      const sources = [
+        "https://worldtimeapi.org/api/timezone/Etc/UTC",
+        "https://www.google.com/generate_204",
+        "https://cloudflare.com/cdn-cgi/trace",
+      ];
+      for (const url of sources) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          const serverDate = res.headers.get("date");
+          if (serverDate) {
+            const serverMs = new Date(serverDate).getTime();
+            if (!Number.isNaN(serverMs) && !cancelled) {
+              setClockOffset(serverMs - Date.now());
+              return;
+            }
+          }
+        } catch {
+          // tenta próxima fonte
+        }
+      }
+    };
+    sync();
+    const id = setInterval(sync, 60 * 60 * 1000); // re-sincroniza a cada 1h
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, []);
 
   const fetchData = useCallback(async () => {
     if (!user) return;
