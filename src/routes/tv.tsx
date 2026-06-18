@@ -230,6 +230,12 @@ function TvPage() {
 
   return (
     <div className="fixed inset-0 bg-black overflow-hidden">
+      {/* Pixel invisível que se move periodicamente — sinaliza atividade para Smart TVs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed bottom-0 left-0 h-px w-px bg-black opacity-0"
+        style={{ transform: `translate(${keepAliveTick % 2}px, ${keepAliveTick % 2}px)` }}
+      />
       <div className="w-full h-full flex items-center justify-center">
         <div
           className="bg-white text-black flex flex-col"
