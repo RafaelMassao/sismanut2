@@ -96,17 +96,20 @@ function TvPage() {
     let cancelled = false;
 
     const sync = async () => {
-      // Usa o próprio servidor do app como fonte de hora. Se a TV consegue abrir
-      // o painel, ela também consegue consultar este endpoint, sem depender de
-      // APIs externas ou headers bloqueados pela rede/navegador.
+      // Usa a própria rota /tv como fonte de hora. Se a TV consegue abrir o
+      // painel, ela também consegue consultar este mesmo endereço; por ser
+      // same-origin, o navegador permite ler o header `Date` da resposta.
       try {
         const localBefore = Date.now();
-        const res = await fetch(`/api/time?t=${localBefore}`, { cache: "no-store" });
+        const res = await fetch(`${window.location.pathname}?__time_sync=${localBefore}`, {
+          method: "HEAD",
+          cache: "no-store",
+        });
         const localAfter = Date.now();
         if (!res.ok) return;
 
-        const data = (await res.json()) as { epochMs?: number; iso?: string };
-        const serverMs = typeof data.epochMs === "number" ? data.epochMs : Date.parse(data.iso ?? "");
+        const serverDate = res.headers.get("date");
+        const serverMs = serverDate ? Date.parse(serverDate) : Number.NaN;
         if (!Number.isNaN(serverMs) && !cancelled) {
           const estimatedLocalAtResponse = localBefore + (localAfter - localBefore) / 2;
           const nextOffset = serverMs - estimatedLocalAtResponse;
