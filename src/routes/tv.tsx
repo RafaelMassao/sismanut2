@@ -56,6 +56,7 @@ function formatDateTime(iso: string): string {
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
+    timeZone: "America/Sao_Paulo",
   });
 }
 
@@ -214,13 +215,18 @@ function TvPage() {
             </div>
             <div className="text-right">
               <div className="text-3xl font-bold tabular-nums">
-                {now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                {now.toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  timeZone: "America/Sao_Paulo",
+                })}
               </div>
               <div className="text-xs opacity-80">
                 {now.toLocaleDateString("pt-BR", {
                   weekday: "long",
                   day: "2-digit",
                   month: "long",
+                  timeZone: "America/Sao_Paulo",
                 })}
               </div>
               <button
