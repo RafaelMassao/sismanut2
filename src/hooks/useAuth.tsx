@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setTimeout(async () => {
           const recovered = await refreshSessionIfNeeded();
-          if (recovered) await applySession(recovered);
+          if (recovered) applySession(recovered);
           else clearAuthState();
         }, 0);
         return;
@@ -95,16 +95,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (s.user) setTimeout(() => loadProfile(s.user.id), 0);
       }
     });
+
+    // Garantia: loading=false em no máx 8s, mesmo se getSession travar
+    const failsafe = setTimeout(() => setLoading(false), 8000);
     refreshSessionIfNeeded()
       .then((s) => applySession(s))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        clearTimeout(failsafe);
+        setLoading(false);
+      });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
     const keepSessionFresh = () => {
       refreshSessionIfNeeded().then((s) => {
-        if (s) void applySession(s);
+        if (s) applySession(s);
       });
     };
 
