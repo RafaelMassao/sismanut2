@@ -142,9 +142,14 @@ function TvPage() {
   }, [fetchData]);
 
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 30_000);
+    const id = setInterval(() => setNow(new Date(Date.now() + clockOffset)), 30_000);
     return () => clearInterval(id);
-  }, []);
+  }, [clockOffset]);
+
+  // Atualiza imediatamente quando o offset muda (ex: após sincronizar)
+  useEffect(() => {
+    setNow(new Date(Date.now() + clockOffset));
+  }, [clockOffset]);
 
   // Mantém a TV/monitor acordado: Screen Wake Lock API (Chrome/Edge/webOS recentes)
   useEffect(() => {
