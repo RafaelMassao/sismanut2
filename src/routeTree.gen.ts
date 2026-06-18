@@ -20,7 +20,6 @@ import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as AnaliseRouteImport } from './routes/analise'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiTimeRouteImport } from './routes/api/time'
 
 const TvRoute = TvRouteImport.update({
   id: '/tv',
@@ -77,11 +76,6 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTimeRoute = ApiTimeRouteImport.update({
-  id: '/api/time',
-  path: '/api/time',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,7 +89,6 @@ export interface FileRoutesByFullPath {
   '/manutencao': typeof ManutencaoRoute
   '/painel-docente': typeof PainelDocenteRoute
   '/tv': typeof TvRoute
-  '/api/time': typeof ApiTimeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -109,7 +102,6 @@ export interface FileRoutesByTo {
   '/manutencao': typeof ManutencaoRoute
   '/painel-docente': typeof PainelDocenteRoute
   '/tv': typeof TvRoute
-  '/api/time': typeof ApiTimeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -124,7 +116,6 @@ export interface FileRoutesById {
   '/manutencao': typeof ManutencaoRoute
   '/painel-docente': typeof PainelDocenteRoute
   '/tv': typeof TvRoute
-  '/api/time': typeof ApiTimeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,7 +131,6 @@ export interface FileRouteTypes {
     | '/manutencao'
     | '/painel-docente'
     | '/tv'
-    | '/api/time'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -154,7 +144,6 @@ export interface FileRouteTypes {
     | '/manutencao'
     | '/painel-docente'
     | '/tv'
-    | '/api/time'
   id:
     | '__root__'
     | '/'
@@ -168,7 +157,6 @@ export interface FileRouteTypes {
     | '/manutencao'
     | '/painel-docente'
     | '/tv'
-    | '/api/time'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,7 +171,6 @@ export interface RootRouteChildren {
   ManutencaoRoute: typeof ManutencaoRoute
   PainelDocenteRoute: typeof PainelDocenteRoute
   TvRoute: typeof TvRoute
-  ApiTimeRoute: typeof ApiTimeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -265,13 +252,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/time': {
-      id: '/api/time'
-      path: '/api/time'
-      fullPath: '/api/time'
-      preLoaderRoute: typeof ApiTimeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -287,7 +267,6 @@ const rootRouteChildren: RootRouteChildren = {
   ManutencaoRoute: ManutencaoRoute,
   PainelDocenteRoute: PainelDocenteRoute,
   TvRoute: TvRoute,
-  ApiTimeRoute: ApiTimeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
