@@ -38,7 +38,10 @@ function Home() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="text-center">
-        <div className="text-primary text-2xl font-bold mb-2">SENAI</div>
+        <div className="text-primary text-4xl font-black tracking-wide mb-1">SENAI</div>
+        <div className="text-foreground text-base font-semibold mb-4">
+          Escola SENAI "Ítalo Bologna"
+        </div>
         <div className="text-muted-foreground text-sm">Carregando...</div>
       </div>
     </div>
