@@ -22,8 +22,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const intentionalSignOutRef = useRef(false);
 
   const loadProfile = async (uid: string) => {
-    const { data } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
-    setProfile((data as Profile | null) ?? null);
+    try {
+      // Timeout pra não travar a UI se a rede (ex: Wi-Fi da escola) estiver
+      // bloqueando/lentando o Supabase. Sem isso o app fica em "Carregando..."
+      // pra sempre na TV/Raspberry.
+      const timeout = new Promise<{ data: null }>((resolve) =>
+        setTimeout(() => resolve({ data: null }), 10_000),
+      );
+      const query = supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
+      const { data } = (await Promise.race([query, timeout])) as { data: Profile | null };
+      if (data) setProfile(data);
+    } catch {
+      // mantém profile anterior; próximo refresh tenta de novo
+    }
   };
 
   const clearAuthState = () => {
@@ -32,24 +43,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   };
 
-  const applySession = async (s: Session | null) => {
+  const applySession = (s: Session | null) => {
     setSession(s);
     setUser(s?.user ?? null);
-    if (s?.user) await loadProfile(s.user.id);
-    else setProfile(null);
+    if (s?.user) {
+      // dispara em background — não bloqueia o loading inicial
+      void loadProfile(s.user.id);
+    } else {
+      setProfile(null);
+    }
   };
 
   const refreshSessionIfNeeded = async () => {
-    const { data } = await supabase.auth.getSession();
-    const currentSession = data.session;
-    if (!currentSession) return null;
+    try {
+      const { data } = await supabase.auth.getSession();
+      const currentSession = data.session;
+      if (!currentSession) return null;
 
-    const expiresAtMs = (currentSession.expires_at ?? 0) * 1000;
-    const shouldRefresh = !expiresAtMs || expiresAtMs - Date.now() < 15 * 60 * 1000;
-    if (!shouldRefresh) return currentSession;
+      const expiresAtMs = (currentSession.expires_at ?? 0) * 1000;
+      const shouldRefresh = !expiresAtMs || expiresAtMs - Date.now() < 15 * 60 * 1000;
+      if (!shouldRefresh) return currentSession;
 
-    const { data: refreshed } = await supabase.auth.refreshSession();
-    return refreshed.session ?? currentSession;
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      return refreshed.session ?? currentSession;
+    } catch {
+      return null;
+    }
   };
 
   useEffect(() => {
