@@ -333,13 +333,13 @@ function TvPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setLogoutTaps((n) => n + 1)}
-                aria-label="Sair (3 cliques)"
-                title="Clique 3x para sair"
-                className="absolute top-1 right-1 h-8 w-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/30 text-white text-xs font-bold transition-colors"
-              >
-                {logoutTaps > 0 ? `${logoutTaps}/3` : "⏻"}
-              </button>
+                onClick={handleSecretLogout}
+                aria-label="Sair"
+                title=""
+                className="absolute opacity-0 cursor-default"
+                style={{ top: 0, right: 0, width: 48, height: 48 }}
+              />
+
 
             </div>
           </header>
