@@ -11,24 +11,27 @@ function Home() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
-  const goByFuncao = useCallback((funcao: Funcao) => {
-    switch (funcao) {
-      case "Admin":
-        navigate({ to: "/admin", replace: true });
-        break;
-      case "Gestão":
-        navigate({ to: "/gestao", replace: true });
-        break;
-      case "Docente":
-        navigate({ to: "/docente", replace: true });
-        break;
-      case "TV":
-        navigate({ to: "/tv", replace: true });
-        break;
-      default:
-        navigate({ to: "/manutencao", replace: true });
-    }
-  }, [navigate]);
+  const goByFuncao = useCallback(
+    (funcao: Funcao) => {
+      switch (funcao) {
+        case "Admin":
+          navigate({ to: "/admin", replace: true });
+          break;
+        case "Gestão":
+          navigate({ to: "/gestao", replace: true });
+          break;
+        case "Docente":
+          navigate({ to: "/docente", replace: true });
+          break;
+        case "TV":
+          navigate({ to: "/tv", replace: true });
+          break;
+        default:
+          navigate({ to: "/manutencao", replace: true });
+      }
+    },
+    [navigate],
+  );
 
   useEffect(() => {
     if (loading) return;
