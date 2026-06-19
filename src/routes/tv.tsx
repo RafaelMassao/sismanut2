@@ -1,6 +1,5 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import type { ManutencaoAutonoma, AlertaCorretivo, Maquina, StatusResultado } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
@@ -65,24 +64,7 @@ function formatDateTime(iso: string): string {
 }
 
 function TvPage() {
-  const { user, profile, loading, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  const doLogout = useCallback(async () => {
-    await signOut();
-    navigate({ to: "/login", replace: true });
-  }, [signOut, navigate]);
-
-  const handleSecretLogout = useCallback(async () => {
-    if (window.confirm("Deseja sair e fazer login com outro usuário?")) {
-      await doLogout();
-    }
-  }, [doLogout]);
-
-  useEffect(() => {
-    if (loading) return;
-    if (!user) navigate({ to: "/login", replace: true });
-  }, [user, loading, navigate]);
+  // Painel público (quiosque). Sem login — leitura via policies anon.
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
@@ -135,7 +117,6 @@ function TvPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    if (!user) return;
     const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
       supabase.from("maquinas").select("*").order("codigo"),
       supabase
@@ -151,25 +132,23 @@ function TvPage() {
     setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
     setManuts((m as unknown as ManutRow[]) ?? []);
     setAlertas((ale as unknown as AlertaRow[]) ?? []);
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // Watchdog: se em 30s o painel ainda não carregou nenhuma máquina,
-  // provavelmente travou (cache/sessão ruim no Raspberry). Desloga
-  // automaticamente — ao logar de novo o cache é renovado.
+  // Watchdog: se em 30s não carregou nenhuma máquina, recarrega a página
+  // (renova cache/sessão no Raspberry sem precisar de intervenção).
   useEffect(() => {
-    if (!user) return;
     if (maquinas.length > 0) return;
     const id = window.setTimeout(() => {
-      if (maquinas.length === 0) {
-        void doLogout();
+      if (maquinas.length === 0 && typeof window !== "undefined") {
+        window.location.reload();
       }
     }, 30_000);
     return () => window.clearTimeout(id);
-  }, [user, maquinas.length, doLogout]);
+  }, [maquinas.length]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date(Date.now() + clockOffset)), 30_000);
@@ -222,7 +201,6 @@ function TvPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
     const ch = supabase
       .channel("painel-tv")
       .on(
@@ -240,7 +218,7 @@ function TvPage() {
     return () => {
       supabase.removeChannel(ch);
     };
-  }, [user, fetchData]);
+  }, [fetchData]);
 
   const linhas = useMemo(() => {
     const nowMs = now.getTime();
@@ -291,13 +269,7 @@ function TvPage() {
     });
   }, [maquinas, manuts, alertas, now]);
 
-  if (loading || !user) {
-    return (
-      <div className="fixed inset-0 bg-black text-white flex items-center justify-center text-2xl">
-        Carregando…
-      </div>
-    );
-  }
+  // Sem gate de auth — quiosque público.
 
   return (
     <div className="fixed inset-0 bg-black overflow-hidden">
@@ -348,14 +320,6 @@ function TvPage() {
                   timeZone: "America/Sao_Paulo",
                 })}
               </div>
-              <button
-                type="button"
-                onClick={handleSecretLogout}
-                aria-label="Sair"
-                title=""
-                className="absolute opacity-0 cursor-default"
-                style={{ top: 0, right: 0, width: 48, height: 48 }}
-              />
 
 
             </div>
