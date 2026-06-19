@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ManutencaoAutonoma, AlertaCorretivo, Maquina, StatusResultado } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
@@ -28,6 +28,7 @@ const STATUS_TEXT: Record<StatusVisual, string> = {
 };
 
 const TV_CLOCK_OFFSET_STORAGE_KEY = "senai-tv-clock-offset-ms";
+const TV_DATA_REFRESH_INTERVAL_MS = 5_000;
 
 interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
@@ -71,6 +72,7 @@ function TvPage() {
   const [manuts, setManuts] = useState<ManutRow[]>([]);
 
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
+  const fetchingDataRef = useRef(false);
   // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
   // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
   // periodicamente com um servidor de hora pra não exibir horário incorreto.
@@ -119,25 +121,53 @@ function TvPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
-      supabase.from("maquinas").select("*").order("codigo"),
-      supabase
-        .from("manutencoes_autonomas")
-        .select("*, profiles(nome_completo)")
-        .order("data_hora", { ascending: false })
-        .limit(2000),
-      supabase
-        .from("alertas_corretivos")
-        .select("*, profiles:usuario_abertura_id(nome_completo)")
-        .eq("status", "Em Aberto"),
-    ]);
-    setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
-    setManuts((m as unknown as ManutRow[]) ?? []);
-    setAlertas((ale as unknown as AlertaRow[]) ?? []);
+    if (fetchingDataRef.current) return;
+    fetchingDataRef.current = true;
+
+    try {
+      const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
+        supabase.from("maquinas").select("*").order("codigo"),
+        supabase
+          .from("manutencoes_autonomas")
+          .select("*, profiles(nome_completo)")
+          .order("data_hora", { ascending: false })
+          .limit(2000),
+        supabase
+          .from("alertas_corretivos")
+          .select("*, profiles:usuario_abertura_id(nome_completo)")
+          .eq("status", "Em Aberto"),
+      ]);
+      setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
+      setManuts((m as unknown as ManutRow[]) ?? []);
+      setAlertas((ale as unknown as AlertaRow[]) ?? []);
+    } finally {
+      fetchingDataRef.current = false;
+    }
   }, []);
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  // O Realtime do Supabase continua sendo a atualização principal, mas o modo
+  // quiosque público usa usuário anon e algumas TVs/redes derrubam WebSocket.
+  // Este polling curto mantém a atualização automática do painel sem depender
+  // de login e sem reverter a abertura pública da rota /tv.
+  useEffect(() => {
+    const id = window.setInterval(fetchData, TV_DATA_REFRESH_INTERVAL_MS);
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void fetchData();
+    };
+
+    window.addEventListener("online", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("online", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [fetchData]);
 
   // Watchdog: se em 30s não carregou nenhuma máquina, recarrega a página
@@ -216,7 +246,9 @@ function TvPage() {
       .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () =>
         fetchData(),
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void fetchData();
+      });
     return () => {
       supabase.removeChannel(ch);
     };
@@ -312,8 +344,16 @@ function TvPage() {
                 const next = clockClicks + 1;
                 if (next >= 5) {
                   setClockClicks(0);
-                  try { await supabase.auth.signOut(); } catch { /* noop */ }
-                  try { localStorage.clear(); } catch { /* noop */ }
+                  try {
+                    await supabase.auth.signOut();
+                  } catch {
+                    /* noop */
+                  }
+                  try {
+                    localStorage.clear();
+                  } catch {
+                    /* noop */
+                  }
                   window.location.href = "/login";
                 } else {
                   setClockClicks(next);
@@ -336,10 +376,7 @@ function TvPage() {
                   timeZone: "America/Sao_Paulo",
                 })}
               </div>
-
-
             </div>
-
           </header>
 
           <div className="flex-1 min-h-0 overflow-auto">
