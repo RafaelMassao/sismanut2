@@ -201,8 +201,6 @@ function TvPage() {
     return () => clearInterval(id);
   }, []);
 
-
-
   useEffect(() => {
     if (!user) return;
     const ch = supabase
