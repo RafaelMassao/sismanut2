@@ -38,18 +38,20 @@ interface AlertaRow extends AlertaCorretivo {
   profiles?: { nome_completo: string } | null;
 }
 
-function isToday(iso: string): boolean {
-  const d = new Date(iso);
-  const n = new Date();
-  return (
-    d.getFullYear() === n.getFullYear() &&
-    d.getMonth() === n.getMonth() &&
-    d.getDate() === n.getDate()
-  );
+// SP timezone-aware comparison usando a hora corrigida pelo offset do servidor.
+// No Raspberry o relógio do SO pode estar com data errada (rede bloqueia NTP),
+// então usamos `nowMs` (já corrigido) ao invés de Date.now()/new Date().
+function ymdSP(ms: number): string {
+  // en-CA gera YYYY-MM-DD diretamente
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
-function daysSince(iso: string): number {
-  return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+function isToday(iso: string, nowMs: number): boolean {
+  return ymdSP(new Date(iso).getTime()) === ymdSP(nowMs);
+}
+
+function daysSince(iso: string, nowMs: number): number {
+  return Math.floor((nowMs - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
 }
 
 function formatDateTime(iso: string): string {
@@ -241,6 +243,7 @@ function TvPage() {
   }, [user, fetchData]);
 
   const linhas = useMemo(() => {
+    const nowMs = now.getTime();
     const corretivasPorMaquina = new Map<string, AlertaRow>();
     for (const a of alertas) {
       const existente = corretivasPorMaquina.get(a.maquina_id);
@@ -263,7 +266,7 @@ function TvPage() {
       let statusVisual: StatusVisual;
       if (alertaAberto) statusVisual = "Indicação de Manutenção";
       else if (!atual) statusVisual = "Verificação Pendente";
-      else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
+      else if (daysSince(atual.data_hora, nowMs) >= 7) statusVisual = "Verificação Pendente";
       else statusVisual = atual.status_resultado;
 
       const ultimaData = alertaAberto ? alertaAberto.data_abertura : (atual?.data_hora ?? null);
@@ -280,13 +283,13 @@ function TvPage() {
         verificador,
         statusVisual,
         hoje: alertaAberto
-          ? isToday(alertaAberto.data_abertura)
+          ? isToday(alertaAberto.data_abertura, nowMs)
           : atual
-            ? isToday(atual.data_hora)
+            ? isToday(atual.data_hora, nowMs)
             : false,
       };
     });
-  }, [maquinas, manuts, alertas]);
+  }, [maquinas, manuts, alertas, now]);
 
   if (loading || !user) {
     return (
