@@ -28,7 +28,7 @@ const STATUS_TEXT: Record<StatusVisual, string> = {
 };
 
 const TV_CLOCK_OFFSET_STORAGE_KEY = "senai-tv-clock-offset-ms";
-const TV_DATA_REFRESH_INTERVAL_MS = 5_000;
+const TV_DATA_REFRESH_INTERVAL_MS = 5000;
 
 interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
@@ -121,28 +121,30 @@ function TvPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    if (fetchingDataRef.current) return;
-    fetchingDataRef.current = true;
+    const [
+      { data: maq, error: maqError },
+      { data: m, error: mError },
+      { data: ale, error: aleError },
+    ] = await Promise.all([
+      supabase.from("maquinas").select("*").order("codigo"),
+      supabase
+        .from("manutencoes_autonomas")
+        .select("*, profiles(nome_completo)")
+        .order("data_hora", { ascending: false })
+        .limit(2000),
+      supabase
+        .from("alertas_corretivos")
+        .select("*, profiles:usuario_abertura_id(nome_completo)")
+        .eq("status", "Em Aberto"),
+    ]);
 
-    try {
-      const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
-        supabase.from("maquinas").select("*").order("codigo"),
-        supabase
-          .from("manutencoes_autonomas")
-          .select("*, profiles(nome_completo)")
-          .order("data_hora", { ascending: false })
-          .limit(2000),
-        supabase
-          .from("alertas_corretivos")
-          .select("*, profiles:usuario_abertura_id(nome_completo)")
-          .eq("status", "Em Aberto"),
-      ]);
-      setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
-      setManuts((m as unknown as ManutRow[]) ?? []);
-      setAlertas((ale as unknown as AlertaRow[]) ?? []);
-    } finally {
-      fetchingDataRef.current = false;
-    }
+    // Não apaga dados já carregados quando uma consulta falha. Isso é
+    // importante no Raspberry/FullPageOS, onde oscilações de rede podem fazer
+    // uma requisição isolada retornar erro enquanto a tela precisa permanecer
+    // com o último estado conhecido até a próxima atualização automática.
+    if (!maqError && maq) setMaquinas(sortMaquinas(maq as Maquina[]));
+    if (!mError && m) setManuts(m as unknown as ManutRow[]);
+    if (!aleError && ale) setAlertas(ale as unknown as AlertaRow[]);
   }, []);
 
   useEffect(() => {
