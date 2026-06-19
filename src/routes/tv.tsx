@@ -67,7 +67,9 @@ function TvPage() {
   // Painel público (quiosque). Sem login — leitura via policies anon.
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
+  const [clockClicks, setClockClicks] = useState(0);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
+
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
   // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
   // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
