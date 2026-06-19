@@ -66,12 +66,41 @@ function TvPage() {
   const { user, profile, loading, signOut } = useAuth();
   const navigate = useNavigate();
 
-  const handleSecretLogout = async () => {
+  const doLogout = useCallback(async () => {
+    await signOut();
+    navigate({ to: "/login", replace: true });
+  }, [signOut, navigate]);
+
+  const handleSecretLogout = useCallback(async () => {
     if (window.confirm("Deseja sair e fazer login com outro usuário?")) {
-      await signOut();
-      navigate({ to: "/login", replace: true });
+      await doLogout();
     }
-  };
+  }, [doLogout]);
+
+  // Contador de cliques: 3 cliques rápidos no botão de sair = logout
+  const [logoutTaps, setLogoutTaps] = useState(0);
+  useEffect(() => {
+    if (logoutTaps === 0) return;
+    if (logoutTaps >= 3) {
+      setLogoutTaps(0);
+      void handleSecretLogout();
+      return;
+    }
+    const t = window.setTimeout(() => setLogoutTaps(0), 1200);
+    return () => window.clearTimeout(t);
+  }, [logoutTaps, handleSecretLogout]);
+
+  // Atalho de teclado: Ctrl+Alt+L (útil se conectar teclado USB no Raspberry)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.altKey && (e.key === "l" || e.key === "L")) {
+        e.preventDefault();
+        void handleSecretLogout();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [handleSecretLogout]);
 
   useEffect(() => {
     if (loading) return;
@@ -329,12 +358,14 @@ function TvPage() {
               </div>
               <button
                 type="button"
-                onClick={handleSecretLogout}
-                aria-label="Sair"
-                title=""
-                className="absolute opacity-0 cursor-default"
-                style={{ top: 0, right: 0, width: 48, height: 48 }}
-              />
+                onClick={() => setLogoutTaps((n) => n + 1)}
+                aria-label="Sair (3 cliques)"
+                title="Clique 3x para sair"
+                className="absolute top-1 right-1 h-8 w-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/30 text-white text-xs font-bold transition-colors"
+              >
+                {logoutTaps > 0 ? `${logoutTaps}/3` : "⏻"}
+              </button>
+
             </div>
           </header>
 
