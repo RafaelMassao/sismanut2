@@ -68,7 +68,6 @@ function TvPage() {
   // Painel público (quiosque). Sem login — leitura via policies anon.
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
-  const [clockClicks, setClockClicks] = useState(0);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
 
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
@@ -256,6 +255,20 @@ function TvPage() {
     };
   }, [fetchData]);
 
+  const logoutFromClock = useCallback(async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      /* noop */
+    }
+    try {
+      localStorage.clear();
+    } catch {
+      /* noop */
+    }
+    window.location.href = "/login";
+  }, []);
+
   const linhas = useMemo(() => {
     const nowMs = now.getTime();
     const corretivasPorMaquina = new Map<string, AlertaRow>();
@@ -340,45 +353,29 @@ function TvPage() {
                 <div className="text-lg font-bold opacity-90">USINAGEM 1</div>
               </div>
             </div>
-            <div
-              className="text-right cursor-default select-none"
-              onClick={async () => {
-                const next = clockClicks + 1;
-                if (next >= 5) {
-                  setClockClicks(0);
-                  try {
-                    await supabase.auth.signOut();
-                  } catch {
-                    /* noop */
-                  }
-                  try {
-                    localStorage.clear();
-                  } catch {
-                    /* noop */
-                  }
-                  window.location.href = "/login";
-                } else {
-                  setClockClicks(next);
-                  window.setTimeout(() => setClockClicks(0), 2000);
-                }
-              }}
+            <button
+              type="button"
+              aria-label="Sair do painel TV"
+              title=""
+              className="block shrink-0 cursor-default select-none rounded bg-transparent p-0 text-right text-primary-foreground outline-none"
+              onClick={logoutFromClock}
             >
-              <div className="text-3xl font-bold tabular-nums">
+              <span className="block text-3xl font-bold tabular-nums">
                 {now.toLocaleTimeString("pt-BR", {
                   hour: "2-digit",
                   minute: "2-digit",
                   timeZone: "America/Sao_Paulo",
                 })}
-              </div>
-              <div className="text-xs opacity-80">
+              </span>
+              <span className="block text-xs opacity-80">
                 {now.toLocaleDateString("pt-BR", {
                   weekday: "long",
                   day: "2-digit",
                   month: "long",
                   timeZone: "America/Sao_Paulo",
                 })}
-              </div>
-            </div>
+              </span>
+            </button>
           </header>
 
           <div className="flex-1 min-h-0 overflow-auto">
