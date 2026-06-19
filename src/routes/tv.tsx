@@ -77,31 +77,6 @@ function TvPage() {
     }
   }, [doLogout]);
 
-  // Contador de cliques: 3 cliques rápidos no botão de sair = logout
-  const [logoutTaps, setLogoutTaps] = useState(0);
-  useEffect(() => {
-    if (logoutTaps === 0) return;
-    if (logoutTaps >= 3) {
-      setLogoutTaps(0);
-      void handleSecretLogout();
-      return;
-    }
-    const t = window.setTimeout(() => setLogoutTaps(0), 1200);
-    return () => window.clearTimeout(t);
-  }, [logoutTaps, handleSecretLogout]);
-
-  // Atalho de teclado: Ctrl+Alt+L (útil se conectar teclado USB no Raspberry)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.altKey && (e.key === "l" || e.key === "L")) {
-        e.preventDefault();
-        void handleSecretLogout();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [handleSecretLogout]);
-
   useEffect(() => {
     if (loading) return;
     if (!user) navigate({ to: "/login", replace: true });
