@@ -67,7 +67,9 @@ function TvPage() {
   // Painel público (quiosque). Sem login — leitura via policies anon.
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
+  const [clockClicks, setClockClicks] = useState(0);
   const [manuts, setManuts] = useState<ManutRow[]>([]);
+
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
   // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
   // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
@@ -304,7 +306,21 @@ function TvPage() {
                 <div className="text-lg font-bold opacity-90">USINAGEM 1</div>
               </div>
             </div>
-            <div className="text-right">
+            <div
+              className="text-right cursor-default select-none"
+              onClick={async () => {
+                const next = clockClicks + 1;
+                if (next >= 5) {
+                  setClockClicks(0);
+                  try { await supabase.auth.signOut(); } catch { /* noop */ }
+                  try { localStorage.clear(); } catch { /* noop */ }
+                  window.location.href = "/login";
+                } else {
+                  setClockClicks(next);
+                  window.setTimeout(() => setClockClicks(0), 2000);
+                }
+              }}
+            >
               <div className="text-3xl font-bold tabular-nums">
                 {now.toLocaleTimeString("pt-BR", {
                   hour: "2-digit",
@@ -323,6 +339,7 @@ function TvPage() {
 
 
             </div>
+
           </header>
 
           <div className="flex-1 min-h-0 overflow-auto">
