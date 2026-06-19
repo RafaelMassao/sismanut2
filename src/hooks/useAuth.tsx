@@ -14,10 +14,29 @@ interface AuthCtx {
 
 const Ctx = createContext<AuthCtx | undefined>(undefined);
 
+const PROFILE_CACHE_KEY = "senai:last-profile";
+
+const readCachedProfile = (uid?: string): Profile | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const cached = window.localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!cached) return null;
+    const parsed = JSON.parse(cached) as Profile;
+    return !uid || parsed.id === uid ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedProfile = (profile: Profile) => {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(profile));
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(() => readCachedProfile());
   const [loading, setLoading] = useState(true);
   const intentionalSignOutRef = useRef(false);
 
@@ -31,7 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       const query = supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
       const { data } = (await Promise.race([query, timeout])) as { data: Profile | null };
-      if (data) setProfile(data);
+      if (data) {
+        setProfile(data);
+        writeCachedProfile(data);
+      }
     } catch {
       // mantém profile anterior; próximo refresh tenta de novo
     }
@@ -47,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(s);
     setUser(s?.user ?? null);
     if (s?.user) {
+      const cached = readCachedProfile(s.user.id);
+      if (cached) setProfile(cached);
       // dispara em background — não bloqueia o loading inicial
       void loadProfile(s.user.id);
     } else {

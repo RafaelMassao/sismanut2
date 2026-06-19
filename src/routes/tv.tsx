@@ -201,8 +201,6 @@ function TvPage() {
     return () => clearInterval(id);
   }, []);
 
-
-
   useEffect(() => {
     if (!user) return;
     const ch = supabase
@@ -272,7 +270,7 @@ function TvPage() {
     });
   }, [maquinas, manuts, alertas]);
 
-  if (loading || !profile) {
+  if (loading || !user) {
     return (
       <div className="fixed inset-0 bg-black text-white flex items-center justify-center text-2xl">
         Carregando…
