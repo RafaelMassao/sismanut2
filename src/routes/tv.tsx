@@ -269,13 +269,7 @@ function TvPage() {
     });
   }, [maquinas, manuts, alertas, now]);
 
-  if (loading || !user) {
-    return (
-      <div className="fixed inset-0 bg-black text-white flex items-center justify-center text-2xl">
-        Carregando…
-      </div>
-    );
-  }
+  // Sem gate de auth — quiosque público.
 
   return (
     <div className="fixed inset-0 bg-black overflow-hidden">
@@ -326,14 +320,6 @@ function TvPage() {
                   timeZone: "America/Sao_Paulo",
                 })}
               </div>
-              <button
-                type="button"
-                onClick={handleSecretLogout}
-                aria-label="Sair"
-                title=""
-                className="absolute opacity-0 cursor-default"
-                style={{ top: 0, right: 0, width: 48, height: 48 }}
-              />
 
 
             </div>
