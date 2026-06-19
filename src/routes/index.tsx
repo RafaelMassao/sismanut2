@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import type { Funcao } from "@/lib/db/types";
 
@@ -11,7 +11,7 @@ function Home() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
-  const goByFuncao = (funcao: Funcao) => {
+  const goByFuncao = useCallback((funcao: Funcao) => {
     switch (funcao) {
       case "Admin":
         navigate({ to: "/admin", replace: true });
@@ -28,7 +28,7 @@ function Home() {
       default:
         navigate({ to: "/manutencao", replace: true });
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
     if (loading) return;
@@ -47,7 +47,7 @@ function Home() {
       navigate({ to: "/tv", replace: true });
     }, 4000);
     return () => window.clearTimeout(fallback);
-  }, [user, profile, loading, navigate]);
+  }, [user, profile, loading, navigate, goByFuncao]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-white">
