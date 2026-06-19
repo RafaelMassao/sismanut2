@@ -77,31 +77,6 @@ function TvPage() {
     }
   }, [doLogout]);
 
-  // Contador de cliques: 3 cliques rápidos no botão de sair = logout
-  const [logoutTaps, setLogoutTaps] = useState(0);
-  useEffect(() => {
-    if (logoutTaps === 0) return;
-    if (logoutTaps >= 3) {
-      setLogoutTaps(0);
-      void handleSecretLogout();
-      return;
-    }
-    const t = window.setTimeout(() => setLogoutTaps(0), 1200);
-    return () => window.clearTimeout(t);
-  }, [logoutTaps, handleSecretLogout]);
-
-  // Atalho de teclado: Ctrl+Alt+L (útil se conectar teclado USB no Raspberry)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.altKey && (e.key === "l" || e.key === "L")) {
-        e.preventDefault();
-        void handleSecretLogout();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [handleSecretLogout]);
-
   useEffect(() => {
     if (loading) return;
     if (!user) navigate({ to: "/login", replace: true });
@@ -179,6 +154,20 @@ function TvPage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Watchdog: se em 30s o painel ainda não carregou nenhuma máquina,
+  // provavelmente travou (cache/sessão ruim no Raspberry). Desloga
+  // automaticamente — ao logar de novo o cache é renovado.
+  useEffect(() => {
+    if (!user) return;
+    if (maquinas.length > 0) return;
+    const id = window.setTimeout(() => {
+      if (maquinas.length === 0) {
+        void doLogout();
+      }
+    }, 30_000);
+    return () => window.clearTimeout(id);
+  }, [user, maquinas.length, doLogout]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(new Date(Date.now() + clockOffset)), 30_000);
@@ -358,13 +347,13 @@ function TvPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setLogoutTaps((n) => n + 1)}
-                aria-label="Sair (3 cliques)"
-                title="Clique 3x para sair"
-                className="absolute top-1 right-1 h-8 w-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/30 text-white text-xs font-bold transition-colors"
-              >
-                {logoutTaps > 0 ? `${logoutTaps}/3` : "⏻"}
-              </button>
+                onClick={handleSecretLogout}
+                aria-label="Sair"
+                title=""
+                className="absolute opacity-0 cursor-default"
+                style={{ top: 0, right: 0, width: 48, height: 48 }}
+              />
+
 
             </div>
           </header>
