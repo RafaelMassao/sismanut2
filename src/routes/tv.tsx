@@ -243,6 +243,7 @@ function TvPage() {
   }, [user, fetchData]);
 
   const linhas = useMemo(() => {
+    const nowMs = now.getTime();
     const corretivasPorMaquina = new Map<string, AlertaRow>();
     for (const a of alertas) {
       const existente = corretivasPorMaquina.get(a.maquina_id);
@@ -265,7 +266,7 @@ function TvPage() {
       let statusVisual: StatusVisual;
       if (alertaAberto) statusVisual = "Indicação de Manutenção";
       else if (!atual) statusVisual = "Verificação Pendente";
-      else if (daysSince(atual.data_hora) >= 7) statusVisual = "Verificação Pendente";
+      else if (daysSince(atual.data_hora, nowMs) >= 7) statusVisual = "Verificação Pendente";
       else statusVisual = atual.status_resultado;
 
       const ultimaData = alertaAberto ? alertaAberto.data_abertura : (atual?.data_hora ?? null);
@@ -282,13 +283,13 @@ function TvPage() {
         verificador,
         statusVisual,
         hoje: alertaAberto
-          ? isToday(alertaAberto.data_abertura)
+          ? isToday(alertaAberto.data_abertura, nowMs)
           : atual
-            ? isToday(atual.data_hora)
+            ? isToday(atual.data_hora, nowMs)
             : false,
       };
     });
-  }, [maquinas, manuts, alertas]);
+  }, [maquinas, manuts, alertas, now]);
 
   if (loading || !user) {
     return (
