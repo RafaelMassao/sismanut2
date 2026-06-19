@@ -155,6 +155,20 @@ function TvPage() {
     fetchData();
   }, [fetchData]);
 
+  // Watchdog: se em 30s o painel ainda não carregou nenhuma máquina,
+  // provavelmente travou (cache/sessão ruim no Raspberry). Desloga
+  // automaticamente — ao logar de novo o cache é renovado.
+  useEffect(() => {
+    if (!user) return;
+    if (maquinas.length > 0) return;
+    const id = window.setTimeout(() => {
+      if (maquinas.length === 0) {
+        void doLogout();
+      }
+    }, 30_000);
+    return () => window.clearTimeout(id);
+  }, [user, maquinas.length, doLogout]);
+
   useEffect(() => {
     const id = setInterval(() => setNow(new Date(Date.now() + clockOffset)), 30_000);
     return () => clearInterval(id);
