@@ -28,6 +28,7 @@ const STATUS_TEXT: Record<StatusVisual, string> = {
 };
 
 const TV_CLOCK_OFFSET_STORAGE_KEY = "senai-tv-clock-offset-ms";
+const TV_DATA_REFRESH_INTERVAL_MS = 5000;
 
 interface ManutRow extends ManutencaoAutonoma {
   profiles?: { nome_completo: string } | null;
@@ -119,7 +120,11 @@ function TvPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    const [{ data: maq }, { data: m }, { data: ale }] = await Promise.all([
+    const [
+      { data: maq, error: maqError },
+      { data: m, error: mError },
+      { data: ale, error: aleError },
+    ] = await Promise.all([
       supabase.from("maquinas").select("*").order("codigo"),
       supabase
         .from("manutencoes_autonomas")
@@ -131,13 +136,39 @@ function TvPage() {
         .select("*, profiles:usuario_abertura_id(nome_completo)")
         .eq("status", "Em Aberto"),
     ]);
-    setMaquinas(sortMaquinas((maq as Maquina[]) ?? []));
-    setManuts((m as unknown as ManutRow[]) ?? []);
-    setAlertas((ale as unknown as AlertaRow[]) ?? []);
+
+    // Não apaga dados já carregados quando uma consulta falha. Isso é
+    // importante no Raspberry/FullPageOS, onde oscilações de rede podem fazer
+    // uma requisição isolada retornar erro enquanto a tela precisa permanecer
+    // com o último estado conhecido até a próxima atualização automática.
+    if (!maqError && maq) setMaquinas(sortMaquinas(maq as Maquina[]));
+    if (!mError && m) setManuts(m as unknown as ManutRow[]);
+    if (!aleError && ale) setAlertas(ale as unknown as AlertaRow[]);
   }, []);
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  // O Realtime do Supabase continua sendo a atualização principal, mas o modo
+  // quiosque público usa usuário anon e algumas TVs/redes derrubam WebSocket.
+  // Este polling curto mantém a atualização automática do painel sem depender
+  // de login e sem reverter a abertura pública da rota /tv.
+  useEffect(() => {
+    const id = window.setInterval(fetchData, TV_DATA_REFRESH_INTERVAL_MS);
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void fetchData();
+    };
+
+    window.addEventListener("online", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("online", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
   }, [fetchData]);
 
   // Watchdog: se em 30s não carregou nenhuma máquina, recarrega a página
@@ -216,7 +247,9 @@ function TvPage() {
       .on("postgres_changes", { event: "*", schema: "public", table: "maquinas" }, () =>
         fetchData(),
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void fetchData();
+      });
     return () => {
       supabase.removeChannel(ch);
     };
@@ -312,8 +345,16 @@ function TvPage() {
                 const next = clockClicks + 1;
                 if (next >= 5) {
                   setClockClicks(0);
-                  try { await supabase.auth.signOut(); } catch { /* noop */ }
-                  try { localStorage.clear(); } catch { /* noop */ }
+                  try {
+                    await supabase.auth.signOut();
+                  } catch {
+                    /* noop */
+                  }
+                  try {
+                    localStorage.clear();
+                  } catch {
+                    /* noop */
+                  }
                   window.location.href = "/login";
                 } else {
                   setClockClicks(next);
@@ -336,10 +377,7 @@ function TvPage() {
                   timeZone: "America/Sao_Paulo",
                 })}
               </div>
-
-
             </div>
-
           </header>
 
           <div className="flex-1 min-h-0 overflow-auto">
