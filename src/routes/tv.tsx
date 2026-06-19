@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { ManutencaoAutonoma, AlertaCorretivo, Maquina, StatusResultado } from "@/lib/db/types";
 import { sortMaquinas } from "@/lib/sortMaquinas";
@@ -71,6 +71,7 @@ function TvPage() {
   const [manuts, setManuts] = useState<ManutRow[]>([]);
 
   const [alertas, setAlertas] = useState<AlertaRow[]>([]);
+  const fetchingDataRef = useRef(false);
   // Offset (ms) entre o relógio do dispositivo e a hora real da internet.
   // Em Smart TVs o relógio do SO costuma estar errado/em UTC; sincronizamos
   // periodicamente com um servidor de hora pra não exibir horário incorreto.
