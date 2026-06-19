@@ -38,18 +38,20 @@ interface AlertaRow extends AlertaCorretivo {
   profiles?: { nome_completo: string } | null;
 }
 
-function isToday(iso: string): boolean {
-  const d = new Date(iso);
-  const n = new Date();
-  return (
-    d.getFullYear() === n.getFullYear() &&
-    d.getMonth() === n.getMonth() &&
-    d.getDate() === n.getDate()
-  );
+// SP timezone-aware comparison usando a hora corrigida pelo offset do servidor.
+// No Raspberry o relógio do SO pode estar com data errada (rede bloqueia NTP),
+// então usamos `nowMs` (já corrigido) ao invés de Date.now()/new Date().
+function ymdSP(ms: number): string {
+  // en-CA gera YYYY-MM-DD diretamente
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 
-function daysSince(iso: string): number {
-  return Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+function isToday(iso: string, nowMs: number): boolean {
+  return ymdSP(new Date(iso).getTime()) === ymdSP(nowMs);
+}
+
+function daysSince(iso: string, nowMs: number): number {
+  return Math.floor((nowMs - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
 }
 
 function formatDateTime(iso: string): string {
