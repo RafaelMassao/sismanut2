@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import type { Funcao } from "@/lib/db/types";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -10,14 +11,8 @@ function Home() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      navigate({ to: "/login", replace: true });
-      return;
-    }
-    if (!profile) return;
-    switch (profile.funcao) {
+  const goByFuncao = (funcao: Funcao) => {
+    switch (funcao) {
       case "Admin":
         navigate({ to: "/admin", replace: true });
         break;
@@ -33,6 +28,25 @@ function Home() {
       default:
         navigate({ to: "/manutencao", replace: true });
     }
+  };
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) {
+      navigate({ to: "/login", replace: true });
+      return;
+    }
+    if (profile) {
+      goByFuncao(profile.funcao);
+      return;
+    }
+
+    const fallback = window.setTimeout(() => {
+      // No Raspberry/TV, se a rede bloquear a leitura do perfil, abre o painel
+      // da TV em vez de ficar preso em "Carregando..." para sempre.
+      navigate({ to: "/tv", replace: true });
+    }, 4000);
+    return () => window.clearTimeout(fallback);
   }, [user, profile, loading, navigate]);
 
   return (
