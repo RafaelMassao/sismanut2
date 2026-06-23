@@ -64,7 +64,10 @@ function CadastroPage() {
       setErr("Cadastro criado mas falhou perfil: " + pErr.message);
       return;
     }
-    navigate({ to: "/" });
+    // Garante que o AuthProvider já tem o profile antes de navegar,
+    // senão o index cai no fallback de 4s e manda pra /tv.
+    await refreshProfile();
+    navigate({ to: routeForFuncao(funcao), replace: true });
   };
 
   return (
