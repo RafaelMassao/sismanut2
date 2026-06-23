@@ -98,7 +98,11 @@ function LoginPage() {
               {busy ? "Entrando..." : "OK"}
             </button>
             <p className="text-center text-sm">
-              <Link to="/cadastro" className="text-primary font-semibold hover:underline">
+              <Link
+                to="/cadastro"
+                search={matricula.trim() ? { matricula: matricula.trim() } : undefined}
+                className="text-primary font-semibold hover:underline"
+              >
                 Cadastre-se
               </Link>
             </p>
