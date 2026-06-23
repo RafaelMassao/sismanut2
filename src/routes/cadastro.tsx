@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase, matriculaToEmail, MATRICULA_INTERNAL_PASSWORD } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import type { Funcao } from "@/lib/db/types";
 
 export const Route = createFileRoute("/cadastro")({
