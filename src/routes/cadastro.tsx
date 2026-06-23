@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase, matriculaToEmail, MATRICULA_INTERNAL_PASSWORD } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import type { Funcao } from "@/lib/db/types";
 
 export const Route = createFileRoute("/cadastro")({
@@ -16,6 +17,18 @@ function CadastroPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
+
+  const routeForFuncao = (f: Funcao) => {
+    switch (f) {
+      case "Admin": return "/admin" as const;
+      case "Gestão": return "/gestao" as const;
+      case "Docente": return "/docente" as const;
+      case "TV": return "/tv" as const;
+      default: return "/manutencao" as const;
+    }
+  };
+
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -51,7 +64,10 @@ function CadastroPage() {
       setErr("Cadastro criado mas falhou perfil: " + pErr.message);
       return;
     }
-    navigate({ to: "/" });
+    // Garante que o AuthProvider já tem o profile antes de navegar,
+    // senão o index cai no fallback de 4s e manda pra /tv.
+    await refreshProfile();
+    navigate({ to: routeForFuncao(funcao), replace: true });
   };
 
   return (
