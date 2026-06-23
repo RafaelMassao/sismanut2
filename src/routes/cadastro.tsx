@@ -92,6 +92,8 @@ function CadastroPage() {
               pattern="[0-9]*"
               value={matricula}
               onChange={(e) => setMatricula(e.target.value.replace(/\D/g, ""))}
+              onInvalid={(e) => e.currentTarget.setCustomValidity("Digite apenas números")}
+              onInput={(e) => e.currentTarget.setCustomValidity("")}
               className="w-full h-10 px-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
               placeholder="Somente números"
             />
