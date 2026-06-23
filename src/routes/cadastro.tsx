@@ -17,6 +17,18 @@ function CadastroPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
+
+  const routeForFuncao = (f: Funcao) => {
+    switch (f) {
+      case "Admin": return "/admin" as const;
+      case "Gestão": return "/gestao" as const;
+      case "Docente": return "/docente" as const;
+      case "TV": return "/tv" as const;
+      default: return "/manutencao" as const;
+    }
+  };
+
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
