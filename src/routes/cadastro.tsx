@@ -5,13 +5,17 @@ import { useAuth } from "@/hooks/useAuth";
 import type { Funcao } from "@/lib/db/types";
 
 export const Route = createFileRoute("/cadastro")({
+  validateSearch: (s: Record<string, unknown>) => ({
+    matricula: typeof s.matricula === "string" ? s.matricula : undefined,
+  }),
   component: CadastroPage,
 });
 
 const FUNCOES: Funcao[] = ["Aprendizagem", "Técnico", "FIC", "Docente", "Manutenção Predial"];
 
 function CadastroPage() {
-  const [matricula, setMatricula] = useState("");
+  const { matricula: matriculaInicial } = Route.useSearch();
+  const [matricula, setMatricula] = useState(matriculaInicial ?? "");
   const [nome, setNome] = useState("");
   const [funcao, setFuncao] = useState<Funcao>("Aprendizagem");
   const [err, setErr] = useState<string | null>(null);
