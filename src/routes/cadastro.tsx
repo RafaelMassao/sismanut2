@@ -37,8 +37,13 @@ function CadastroPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    if (!matricula.trim() || !nome.trim()) {
+    const matriculaLimpo = matricula.trim();
+    if (!matriculaLimpo || !nome.trim()) {
       setErr("Preencha todos os campos");
+      return;
+    }
+    if (!/^\d+$/.test(matriculaLimpo)) {
+      setErr("Matrícula / NI inválido. Somente números são permitidos.");
       return;
     }
     setBusy(true);
@@ -83,9 +88,12 @@ function CadastroPage() {
             <label className="block text-sm font-medium mb-1">Matrícula / NI</label>
             <input
               type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               value={matricula}
-              onChange={(e) => setMatricula(e.target.value)}
+              onChange={(e) => setMatricula(e.target.value.replace(/\D/g, ""))}
               className="w-full h-10 px-3 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+              placeholder="Somente números"
             />
           </div>
           <div>
