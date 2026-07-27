@@ -79,7 +79,7 @@ function PainelGerencial() {
   );
 }
 
-export function PainelGerencialBody() {
+export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean } = {}) {
   const { user } = useAuth();
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
@@ -135,10 +135,10 @@ export function PainelGerencialBody() {
   // Gráfico 1 — total por máquina
   const totalChart = useMemo(() => {
     return maquinas.map((m) => ({
-      codigo: m.codigo,
+      codigo: formatMaquinaCodigo(m, mostrarNI),
       total: manuts.filter((x) => x.maquina_id === m.id).length,
     }));
-  }, [maquinas, manuts]);
+  }, [maquinas, manuts, mostrarNI]);
 
   // Gráfico 2 — 100% empilhado por máquina
   const stackChart = useMemo(() => {
@@ -149,21 +149,21 @@ export function PainelGerencialBody() {
       const p = itens.filter((x) => x.status_resultado === "Liberada com Pendência").length;
       const n = itens.filter((x) => x.status_resultado === "Não Liberada").length;
       return {
-        codigo: m.codigo,
+        codigo: formatMaquinaCodigo(m, mostrarNI),
         total: t,
         "Liberada": t > 0 ? (l / t) * 100 : 0,
         "Liberada com Pendência": t > 0 ? (p / t) * 100 : 0,
         "Não Liberada": t > 0 ? (n / t) * 100 : 0,
       };
     });
-  }, [maquinas, manuts]);
+  }, [maquinas, manuts, mostrarNI]);
 
   const [openRelatorio, setOpenRelatorio] = useState<null | "Em Aberto" | "Finalizada">(null);
   const maquinaMap = useMemo(() => {
     const map = new Map<string, { codigo: string; tipo: string }>();
-    maquinas.forEach((m) => map.set(m.id, { codigo: m.codigo, tipo: m.tipo }));
+    maquinas.forEach((m) => map.set(m.id, { codigo: formatMaquinaCodigo(m, mostrarNI), tipo: m.tipo }));
     return map;
-  }, [maquinas]);
+  }, [maquinas, mostrarNI]);
 
   // Filtros do dashboard de Finalizadas
   const [fTipo, setFTipo] = useState<string>("todos");
@@ -247,6 +247,8 @@ export function PainelGerencialBody() {
     [alertasDoRelatorio],
   );
 
+  const machineAxisWidth = mostrarNI ? 120 : 60;
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -288,7 +290,7 @@ export function PainelGerencialBody() {
                 <BarChart data={totalChart} layout="vertical" margin={{ left: 8, right: 32, top: 8, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" allowDecimals={false} />
-                  <YAxis type="category" dataKey="codigo" width={60} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="codigo" width={machineAxisWidth} tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="total" fill="#2563eb">
                     <LabelList dataKey="total" position="right" style={{ fontSize: 11 }} />
@@ -358,7 +360,7 @@ export function PainelGerencialBody() {
                       {maquinas
                         .filter((m) => fTipo === "todos" || m.tipo === fTipo)
                         .map((m) => (
-                          <option key={m.id} value={m.id}>{m.codigo}</option>
+                          <option key={m.id} value={m.id}>{formatMaquinaCodigo(m, mostrarNI)}</option>
                         ))}
                     </select>
                   </label>
@@ -414,7 +416,7 @@ export function PainelGerencialBody() {
                         <BarChart data={rankingMaquinas.slice(0, 10)} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis type="number" allowDecimals={false} />
-                          <YAxis type="category" dataKey="codigo" width={60} tick={{ fontSize: 11 }} />
+                          <YAxis type="category" dataKey="codigo" width={machineAxisWidth} tick={{ fontSize: 11 }} />
                           <Tooltip />
                           <Bar dataKey="qtd" fill="#dc2626">
                             <LabelList dataKey="qtd" position="right" style={{ fontSize: 11 }} />
@@ -480,6 +482,13 @@ export function PainelGerencialBody() {
   );
 }
 
+
+function formatMaquinaCodigo(maquina: Maquina, mostrarNI: boolean): string {
+  if (!mostrarNI || maquina.NI === null || maquina.NI === undefined || String(maquina.NI).trim() === "") {
+    return maquina.codigo;
+  }
+  return `${maquina.codigo} - ${String(maquina.NI).trim()}`;
+}
 
 function Kpi({
   label,
