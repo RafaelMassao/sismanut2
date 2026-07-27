@@ -16,7 +16,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Legend as RLegend,
   CartesianGrid,
   LabelList,
 } from "recharts";
@@ -302,11 +301,11 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
 
           <div className="rounded-lg border border-border p-4 bg-card">
             <h2 className="text-sm font-bold text-center mb-3">STATUS DAS VERIFICAÇÕES POR MÁQUINA (%)</h2>
-            <div style={{ width: "100%", height: Math.max(320, stackChart.length * 22 + 100) }}>
+            <div style={{ width: "100%", height: Math.max(360, stackChart.length * 22 + 100) }}>
               <ResponsiveContainer>
-                <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 85 }}>
+                <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 90 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} />
+                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} height={85} />
                   <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} domain={[0, 1]} />
                   <Tooltip
                     formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
@@ -315,12 +314,19 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
                       return `${label} · ${t ?? 0} verif.`;
                     }}
                   />
-                  <RLegend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="Liberada" stackId="s" fill={STATUS_COLORS["Liberada"]} />
                   <Bar dataKey="Liberada com Pendência" stackId="s" fill={STATUS_COLORS["Liberada com Pendência"]} />
                   <Bar dataKey="Não Liberada" stackId="s" fill={STATUS_COLORS["Não Liberada"]} />
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
+              {Object.entries(STATUS_COLORS).map(([status, color]) => (
+                <span key={status} className="inline-flex items-center gap-1">
+                  <span className="inline-block h-3 w-3" style={{ backgroundColor: color }} />
+                  <span>{status}</span>
+                </span>
+              ))}
             </div>
           </div>
         </section>
