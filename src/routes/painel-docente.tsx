@@ -66,7 +66,7 @@ function PainelOperacionalPage() {
   return <PainelOperacionalBody />;
 }
 
-export function PainelOperacionalBody() {
+export function PainelOperacionalBody({ mostrarNI = false }: { mostrarNI?: boolean } = {}) {
   const { user } = useAuth();
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
@@ -168,7 +168,7 @@ export function PainelOperacionalBody() {
               >
                 <td className="px-3 py-2 font-semibold">
                   {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" aria-label="Verificada hoje" />}
-                  {l.maquina.codigo}
+                  {formatMaquinaCodigo(l.maquina, mostrarNI)}
                 </td>
                 <StatusCell value={l.turno2} />
                 <StatusCell value={l.turno1} />
@@ -183,6 +183,13 @@ export function PainelOperacionalBody() {
       </div>
     </div>
   );
+}
+
+function formatMaquinaCodigo(maquina: Maquina, mostrarNI: boolean): string {
+  if (!mostrarNI || maquina.NI === null || maquina.NI === undefined || String(maquina.NI).trim() === "") {
+    return maquina.codigo;
+  }
+  return `${maquina.codigo} - ${String(maquina.NI).trim()}`;
 }
 
 function Th({ children }: { children: React.ReactNode }) {

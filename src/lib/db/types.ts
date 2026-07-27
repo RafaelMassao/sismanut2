@@ -27,6 +27,7 @@ export interface Maquina {
   codigo: string;
   tipo: MachineType;
   descricao: string | null;
+  NI?: string | number | null;
 }
 
 export interface ManutencaoAutonoma {

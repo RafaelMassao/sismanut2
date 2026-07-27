@@ -48,10 +48,10 @@ function AnalisePage() {
             <TabsTrigger value="gerencial">Painel Gerencial</TabsTrigger>
           </TabsList>
           <TabsContent value="operacional">
-            <PainelOperacionalBody />
+            <PainelOperacionalBody mostrarNI />
           </TabsContent>
           <TabsContent value="gerencial">
-            <PainelGerencialBody />
+            <PainelGerencialBody mostrarNI />
           </TabsContent>
         </Tabs>
       </main>
