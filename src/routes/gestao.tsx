@@ -302,7 +302,7 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
 
           <div className="rounded-lg border border-border p-4 bg-card">
             <h2 className="text-sm font-bold text-center mb-3">STATUS DAS VERIFICAÇÕES POR MÁQUINA (%)</h2>
-            <div style={{ width: "100%", height: Math.max(320, stackChart.length * 22 + 60) }}>
+            <div style={{ width: "100%", height: Math.max(320, stackChart.length * 22 + 140) }}>
               <ResponsiveContainer>
                 <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 30 }}>
                   <CartesianGrid strokeDasharray="3 3" />
