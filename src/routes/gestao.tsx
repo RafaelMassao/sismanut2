@@ -16,7 +16,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  Legend as RLegend,
   CartesianGrid,
   LabelList,
 } from "recharts";
@@ -79,7 +78,7 @@ function PainelGerencial() {
   );
 }
 
-export function PainelGerencialBody() {
+export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean } = {}) {
   const { user } = useAuth();
 
   const [maquinas, setMaquinas] = useState<Maquina[]>([]);
@@ -135,10 +134,10 @@ export function PainelGerencialBody() {
   // Gráfico 1 — total por máquina
   const totalChart = useMemo(() => {
     return maquinas.map((m) => ({
-      codigo: m.codigo,
+      codigo: formatMaquinaCodigo(m, mostrarNI),
       total: manuts.filter((x) => x.maquina_id === m.id).length,
     }));
-  }, [maquinas, manuts]);
+  }, [maquinas, manuts, mostrarNI]);
 
   // Gráfico 2 — 100% empilhado por máquina
   const stackChart = useMemo(() => {
@@ -149,21 +148,21 @@ export function PainelGerencialBody() {
       const p = itens.filter((x) => x.status_resultado === "Liberada com Pendência").length;
       const n = itens.filter((x) => x.status_resultado === "Não Liberada").length;
       return {
-        codigo: m.codigo,
+        codigo: formatMaquinaCodigo(m, mostrarNI),
         total: t,
         "Liberada": t > 0 ? (l / t) * 100 : 0,
         "Liberada com Pendência": t > 0 ? (p / t) * 100 : 0,
         "Não Liberada": t > 0 ? (n / t) * 100 : 0,
       };
     });
-  }, [maquinas, manuts]);
+  }, [maquinas, manuts, mostrarNI]);
 
   const [openRelatorio, setOpenRelatorio] = useState<null | "Em Aberto" | "Finalizada">(null);
   const maquinaMap = useMemo(() => {
     const map = new Map<string, { codigo: string; tipo: string }>();
-    maquinas.forEach((m) => map.set(m.id, { codigo: m.codigo, tipo: m.tipo }));
+    maquinas.forEach((m) => map.set(m.id, { codigo: formatMaquinaCodigo(m, mostrarNI), tipo: m.tipo }));
     return map;
-  }, [maquinas]);
+  }, [maquinas, mostrarNI]);
 
   // Filtros do dashboard de Finalizadas
   const [fTipo, setFTipo] = useState<string>("todos");
@@ -247,6 +246,8 @@ export function PainelGerencialBody() {
     [alertasDoRelatorio],
   );
 
+  const machineAxisWidth = mostrarNI ? 120 : 60;
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -288,7 +289,7 @@ export function PainelGerencialBody() {
                 <BarChart data={totalChart} layout="vertical" margin={{ left: 8, right: 32, top: 8, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis type="number" allowDecimals={false} />
-                  <YAxis type="category" dataKey="codigo" width={60} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="codigo" width={machineAxisWidth} tick={{ fontSize: 11 }} />
                   <Tooltip />
                   <Bar dataKey="total" fill="#2563eb">
                     <LabelList dataKey="total" position="right" style={{ fontSize: 11 }} />
@@ -300,11 +301,11 @@ export function PainelGerencialBody() {
 
           <div className="rounded-lg border border-border p-4 bg-card">
             <h2 className="text-sm font-bold text-center mb-3">STATUS DAS VERIFICAÇÕES POR MÁQUINA (%)</h2>
-            <div style={{ width: "100%", height: Math.max(320, stackChart.length * 22 + 60) }}>
+            <div style={{ width: "100%", height: Math.max(360, stackChart.length * 22 + 100) }}>
               <ResponsiveContainer>
-                <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 30 }}>
+                <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 90 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} />
+                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} height={85} />
                   <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} domain={[0, 1]} />
                   <Tooltip
                     formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
@@ -313,12 +314,19 @@ export function PainelGerencialBody() {
                       return `${label} · ${t ?? 0} verif.`;
                     }}
                   />
-                  <RLegend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="Liberada" stackId="s" fill={STATUS_COLORS["Liberada"]} />
                   <Bar dataKey="Liberada com Pendência" stackId="s" fill={STATUS_COLORS["Liberada com Pendência"]} />
                   <Bar dataKey="Não Liberada" stackId="s" fill={STATUS_COLORS["Não Liberada"]} />
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs">
+              {Object.entries(STATUS_COLORS).map(([status, color]) => (
+                <span key={status} className="inline-flex items-center gap-1">
+                  <span className="inline-block h-3 w-3" style={{ backgroundColor: color }} />
+                  <span>{status}</span>
+                </span>
+              ))}
             </div>
           </div>
         </section>
@@ -358,7 +366,7 @@ export function PainelGerencialBody() {
                       {maquinas
                         .filter((m) => fTipo === "todos" || m.tipo === fTipo)
                         .map((m) => (
-                          <option key={m.id} value={m.id}>{m.codigo}</option>
+                          <option key={m.id} value={m.id}>{formatMaquinaCodigo(m, mostrarNI)}</option>
                         ))}
                     </select>
                   </label>
@@ -414,7 +422,7 @@ export function PainelGerencialBody() {
                         <BarChart data={rankingMaquinas.slice(0, 10)} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis type="number" allowDecimals={false} />
-                          <YAxis type="category" dataKey="codigo" width={60} tick={{ fontSize: 11 }} />
+                          <YAxis type="category" dataKey="codigo" width={machineAxisWidth} tick={{ fontSize: 11 }} />
                           <Tooltip />
                           <Bar dataKey="qtd" fill="#dc2626">
                             <LabelList dataKey="qtd" position="right" style={{ fontSize: 11 }} />
@@ -480,6 +488,13 @@ export function PainelGerencialBody() {
   );
 }
 
+
+function formatMaquinaCodigo(maquina: Maquina, mostrarNI: boolean): string {
+  if (!mostrarNI || maquina.NI === null || maquina.NI === undefined || String(maquina.NI).trim() === "") {
+    return maquina.codigo;
+  }
+  return `${maquina.codigo} - ${String(maquina.NI).trim()}`;
+}
 
 function Kpi({
   label,
