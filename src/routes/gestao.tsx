@@ -305,7 +305,7 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
               <ResponsiveContainer>
                 <BarChart data={stackChart} stackOffset="expand" margin={{ left: 8, right: 8, top: 8, bottom: 60 }}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} height={85} />
+                  <XAxis dataKey="codigo" tick={{ fontSize: 10 }} angle={-45} textAnchor="end" interval={0} height={65} />
                   <YAxis tickFormatter={(v) => `${Math.round(v * 100)}%`} domain={[0, 1]} />
                   <Tooltip
                     formatter={(value: number, name: string) => [`${value.toFixed(1)}%`, name]}
