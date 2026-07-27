@@ -166,7 +166,7 @@ export function PainelOperacionalBody({ mostrarNI = false }: { mostrarNI?: boole
                 style={l.hoje ? { backgroundColor: "rgba(59,130,246,0.10)" } : undefined}
                 title={l.hoje ? "Verificação registrada hoje" : undefined}
               >
-                <td className="px-3 py-2 font-semibold">
+                <td className="px-3 py-2 font-semibold whitespace-nowrap min-w-[140px]">
                   {l.hoje && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-2 align-middle" aria-label="Verificada hoje" />}
                   {formatMaquinaCodigo(l.maquina, mostrarNI)}
                 </td>
