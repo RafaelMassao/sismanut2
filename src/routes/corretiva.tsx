@@ -31,7 +31,7 @@ export const Route = createFileRoute("/corretiva")({
 const TIPO_LABEL: Record<MachineType, string> = {
   TM: "Torno Mecânico",
   RC: "Retífica Cilíndrica",
-  ME: "Máquina de Eletroerosão",
+  ME: "Moto Esmeril",
 };
 
 interface AlertaRow extends AlertaCorretivo {
