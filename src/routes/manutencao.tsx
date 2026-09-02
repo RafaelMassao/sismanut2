@@ -39,7 +39,7 @@ const TURNOS: Turno[] = ["Manhã", "Tarde", "Noite", "Integral"];
 const TIPO_LABEL: Record<MachineType, string> = {
   TM: "Torno Mecânico",
   RC: "Retífica Cilíndrica",
-  ME: "Máquina de Eletroerosão",
+  ME: "Moto Esmeril",
 };
 
 interface ManutencaoRow extends ManutencaoAutonoma {
