@@ -4,12 +4,13 @@ export type Funcao =
   | "Técnico"
   | "FIC"
   | "Docente"
+  | "Instrutor"
   | "Manutenção Predial"
   | "Gestão"
   | "Admin"
   | "TV";
 
-export type MachineType = "TM" | "RC" | "ME";
+export type MachineType = "FF" | "FU" | "FC";
 export type StatusResultado = "Liberada" | "Liberada com Pendência" | "Não Liberada";
 export type StatusCorretiva = "Em Aberto" | "Finalizada";
 export type Turno = "Manhã" | "Tarde" | "Noite" | "Integral";
@@ -56,8 +57,21 @@ export interface AlertaCorretivo {
 export interface Database {
   public: {
     Tables: {
-      profiles: { Row: Profile; Insert: Partial<Profile> & { id: string; ni_matricula: string; nome_completo: string; funcao: Funcao }; Update: Partial<Profile> };
-      maquinas: { Row: Maquina; Insert: Partial<Maquina> & { codigo: string; tipo: MachineType }; Update: Partial<Maquina> };
+      profiles: {
+        Row: Profile;
+        Insert: Partial<Profile> & {
+          id: string;
+          ni_matricula: string;
+          nome_completo: string;
+          funcao: Funcao;
+        };
+        Update: Partial<Profile>;
+      };
+      maquinas: {
+        Row: Maquina;
+        Insert: Partial<Maquina> & { codigo: string; tipo: MachineType };
+        Update: Partial<Maquina>;
+      };
       manutencoes_autonomas: {
         Row: ManutencaoAutonoma;
         Insert: Omit<ManutencaoAutonoma, "id" | "data_hora"> & { id?: string; data_hora?: string };
@@ -65,7 +79,10 @@ export interface Database {
       };
       alertas_corretivos: {
         Row: AlertaCorretivo;
-        Insert: Omit<AlertaCorretivo, "id" | "data_abertura" | "data_finalizacao" | "usuario_fechamento_id"> & {
+        Insert: Omit<
+          AlertaCorretivo,
+          "id" | "data_abertura" | "data_finalizacao" | "usuario_fechamento_id"
+        > & {
           id?: string;
           data_abertura?: string;
           data_finalizacao?: string | null;

@@ -59,7 +59,7 @@ function PainelGerencial() {
       <header className="border-b-2 border-primary">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-primary">Painel Gerencial — Usinagem I</h1>
+            <h1 className="text-2xl font-bold text-primary">Painel Gerencial — Usinagem II</h1>
             <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
           </div>
           <div className="flex items-center gap-1">
@@ -126,7 +126,7 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
   const aprendizagem = countByFuncao("Aprendizagem");
   const tecnico = countByFuncao("Técnico");
   const fic = countByFuncao("FIC");
-  const docente = countByFuncao("Docente");
+  const docente = countByFuncao("Docente") + countByFuncao("Instrutor");
   const manutencao = countByFuncao("Manutenção Predial");
   const corretivasAbertas = alertas.filter((a) => a.status === "Em Aberto").length;
   const corretivasFinalizadas = alertas.filter((a) => a.status === "Finalizada").length;
@@ -262,7 +262,7 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
           <Kpi label="Aprendizagem" value={aprendizagem} bg="#bbf7d0" fg="#166534" />
           <Kpi label="Técnico" value={tecnico} bg="#fef08a" fg="#854d0e" />
           <Kpi label="Formação Inicial" value={fic} bg="#fed7aa" fg="#9a3412" />
-          <Kpi label="Docente" value={docente} bg="#e5e7eb" fg="#1f2937" />
+          <Kpi label="Instrutor" value={docente} bg="#e5e7eb" fg="#1f2937" />
           <Kpi label="Manutenção Predial" value={manutencao} bg="#93c5fd" fg="#1e3a8a" />
           <Kpi
             label="Corretivas em Aberto"
@@ -354,9 +354,9 @@ export function PainelGerencialBody({ mostrarNI = false }: { mostrarNI?: boolean
                     <span className="font-semibold uppercase tracking-wide">Tipo</span>
                     <select value={fTipo} onChange={(e) => setFTipo(e.target.value)} className="border border-border rounded px-2 py-1 bg-white">
                       <option value="todos">Todos</option>
-                      <option value="TM">TM</option>
-                      <option value="RC">RC</option>
-                      <option value="ME">ME</option>
+                      <option value="FF">FF</option>
+                      <option value="FU">FU</option>
+                      <option value="FC">FC</option>
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">

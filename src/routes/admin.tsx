@@ -31,10 +31,10 @@ const FUNCOES: Funcao[] = [
   "Técnico",
   "FIC",
   "Docente",
+  "Instrutor",
   "Manutenção Predial",
   "Gestão",
   "Admin",
-  "TV",
 ];
 
 function AdminPage() {
@@ -71,7 +71,6 @@ function AdminPage() {
 
   useEffect(() => {
     if (profile?.funcao === "Admin") fetchProfiles();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.funcao]);
 
   const filtered = useMemo(() => {

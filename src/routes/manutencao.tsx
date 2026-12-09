@@ -37,9 +37,9 @@ export const Route = createFileRoute("/manutencao")({
 
 const TURNOS: Turno[] = ["Manhã", "Tarde", "Noite", "Integral"];
 const TIPO_LABEL: Record<MachineType, string> = {
-  TM: "Torno Mecânico",
-  RC: "Retífica Cilíndrica",
-  ME: "Moto Esmeril",
+  FF: "Fresadora Ferramenteira Vitor e Bueno",
+  FU: "Furadeira Universal Kone KFU",
+  FC: "Furadeira de Coluna Z5030",
 };
 
 interface ManutencaoRow extends ManutencaoAutonoma {
@@ -132,7 +132,7 @@ function ManutencaoPage() {
   }, [maquinaId, editandoId]);
 
   const maquinasAgrupadas = useMemo(() => {
-    const out: Record<MachineType, Maquina[]> = { TM: [], RC: [], ME: [] };
+    const out: Record<MachineType, Maquina[]> = { FF: [], FU: [], FC: [] };
     for (const m of maquinas) out[m.tipo].push(m);
     return out;
   }, [maquinas]);
@@ -331,7 +331,7 @@ function ManutencaoPage() {
               <Select value={maquinaId} onValueChange={setMaquinaId}>
                 <SelectTrigger><SelectValue placeholder="Selecione a máquina" /></SelectTrigger>
                 <SelectContent>
-                  {(["TM", "RC", "ME"] as MachineType[]).map((tp) => (
+                  {(["FF", "FU", "FC"] as MachineType[]).map((tp) => (
                     <div key={tp}>
                       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase">
                         {tp} — {TIPO_LABEL[tp]}
@@ -373,7 +373,7 @@ function ManutencaoPage() {
               2. Checklist {tipo} — {TIPO_LABEL[tipo]}
             </h2>
 
-            {(["LUBRIFICAÇÃO", "SEGURANÇA"] as const).map((cat) => {
+            {(["MANUTENÇÃO", "SEGURANÇA", "FERRAMENTAS"] as const).map((cat) => {
               const itensCat = checklist.itens.filter((i) => i.categoria === cat);
               if (itensCat.length === 0) return null;
               const obsCat = checklist.observacoes.find((o) => o.categoria === cat);

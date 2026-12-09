@@ -350,7 +350,7 @@ function TvPage() {
                 <div className="text-2xl font-black tracking-wide truncate">
                   PAINEL OPERACIONAL DE VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"
                 </div>
-                <div className="text-lg font-bold opacity-90">USINAGEM 1</div>
+                <div className="text-lg font-bold opacity-90">USINAGEM II</div>
               </div>
             </div>
             <button

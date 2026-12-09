@@ -11,7 +11,7 @@ export const Route = createFileRoute("/cadastro")({
   component: CadastroPage,
 });
 
-const FUNCOES: Funcao[] = ["Aprendizagem", "Técnico", "FIC", "Docente", "Manutenção Predial"];
+const FUNCOES: Funcao[] = ["Aprendizagem", "Técnico", "FIC", "Manutenção Predial"];
 
 function CadastroPage() {
   const { matricula: matriculaInicial } = Route.useSearch();
@@ -27,7 +27,8 @@ function CadastroPage() {
     switch (f) {
       case "Admin": return "/admin" as const;
       case "Gestão": return "/gestao" as const;
-      case "Docente": return "/docente" as const;
+      case "Docente":
+      case "Instrutor": return "/docente" as const;
       case "TV": return "/tv" as const;
       default: return "/manutencao" as const;
     }

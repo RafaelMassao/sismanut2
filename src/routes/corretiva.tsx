@@ -29,9 +29,9 @@ export const Route = createFileRoute("/corretiva")({
 });
 
 const TIPO_LABEL: Record<MachineType, string> = {
-  TM: "Torno Mecânico",
-  RC: "Retífica Cilíndrica",
-  ME: "Moto Esmeril",
+  FF: "Fresadora Ferramenteira Vitor e Bueno",
+  FU: "Furadeira Universal Kone KFU",
+  FC: "Furadeira de Coluna Z5030",
 };
 
 interface AlertaRow extends AlertaCorretivo {
@@ -71,8 +71,8 @@ function CorretivaPage() {
   useEffect(() => {
     if (loading) return;
     if (!user) navigate({ to: "/login" });
-    else if (profile && profile.funcao !== "Docente" && profile.funcao !== "Admin") {
-      toast.error("Apenas docentes podem registrar alertas corretivos.");
+    else if (profile && profile.funcao !== "Docente" && profile.funcao !== "Instrutor" && profile.funcao !== "Admin") {
+      toast.error("Apenas docentes e instrutores podem registrar alertas corretivos.");
       navigate({ to: "/" });
     }
   }, [user, profile, loading, navigate]);
@@ -109,7 +109,7 @@ function CorretivaPage() {
   }, [alertas]);
 
   const maquinasAgrupadas = useMemo(() => {
-    const out: Record<MachineType, Maquina[]> = { TM: [], RC: [], ME: [] };
+    const out: Record<MachineType, Maquina[]> = { FF: [], FU: [], FC: [] };
     for (const m of maquinas) out[m.tipo].push(m);
     return out;
   }, [maquinas]);
@@ -202,7 +202,7 @@ function CorretivaPage() {
               <Select value={maquinaId} onValueChange={setMaquinaId}>
                 <SelectTrigger><SelectValue placeholder="Selecione a máquina" /></SelectTrigger>
                 <SelectContent>
-                  {(["TM", "RC", "ME"] as MachineType[]).map((tp) => (
+                  {(["FF", "FU", "FC"] as MachineType[]).map((tp) => (
                     <div key={tp}>
                       <div className="px-2 py-1 text-xs font-semibold text-muted-foreground uppercase">
                         {tp} — {TIPO_LABEL[tp]}

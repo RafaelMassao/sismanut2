@@ -26,7 +26,7 @@ function AnalisePage() {
       <header className="border-b-2 border-primary">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-primary">Análise de Dados — Usinagem I</h1>
+            <h1 className="text-2xl font-bold text-primary">Análise de Dados — Usinagem II</h1>
             <p className="text-sm text-muted-foreground">{profile?.nome_completo} · {profile?.funcao}</p>
           </div>
           <div className="flex items-center gap-1">

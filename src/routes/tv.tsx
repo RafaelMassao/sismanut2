@@ -140,7 +140,7 @@ function TvPage() {
           .limit(500),
         supabase
           .from("alertas_corretivos")
-          .select("id, maquina_id, status, data_abertura, profiles:usuario_abertura_id(nome_completo)")
+          .select("id, maquina_id, usuario_abertura_id, status, data_abertura, profiles:profiles!alertas_corretivos_usuario_abertura_id_fkey(nome_completo)")
           .eq("status", "Em Aberto"),
       ]);
 
@@ -360,7 +360,7 @@ function TvPage() {
                 <div className="text-2xl font-black tracking-wide truncate">
                   PAINEL OPERACIONAL DE VERIFICAÇÕES DIÁRIAS — ESCOLA SENAI "ÍTALO BOLOGNA"
                 </div>
-                <div className="text-lg font-bold opacity-90">USINAGEM 1</div>
+                <div className="text-lg font-bold opacity-90">USINAGEM II</div>
               </div>
             </div>
             <button
