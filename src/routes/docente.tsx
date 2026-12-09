@@ -18,7 +18,7 @@ function DocenteHome() {
       <div className="max-w-4xl mx-auto">
         <header className="flex items-center justify-between border-b-2 border-primary pb-4 mb-8">
           <div>
-            <h1 className="text-2xl font-bold text-primary">Área do Docente</h1>
+            <h1 className="text-2xl font-bold text-primary">Área do Instrutor</h1>
             <p className="text-sm text-muted-foreground">{profile?.nome_completo}</p>
           </div>
           <button onClick={() => signOut().then(() => navigate({ to: "/login" }))} className="btn-senai">

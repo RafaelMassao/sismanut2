@@ -1,5 +1,5 @@
--- Permite que o perfil TV leia manutenções autônomas (somente leitura)
--- para exibir o Painel Operacional em modo quiosque.
+-- A função auxiliar permite que Instrutor e Docente leiam os lançamentos
+-- necessários aos painéis gerenciais. A TV pública usa policies anon separadas.
 
 create or replace function public.is_docente_or_gestao(_user_id uuid)
 returns boolean
@@ -10,10 +10,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.profiles
-    where id = _user_id and funcao in ('Docente','Gestão','Admin','TV')
+    where id = _user_id
+      and funcao in ('Docente','Instrutor','Gestão','Admin')
   );
 $$;
-
--- A política manut_select já usa is_docente_or_gestao(), então basta recriar a função.
--- alertas_corretivos.alerta_select já é "using (true)" para authenticated, então TV já lê.
--- maquinas.maquinas_read já é público.

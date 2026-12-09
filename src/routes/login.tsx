@@ -100,7 +100,7 @@ function LoginPage() {
             <p className="text-center text-sm">
               <Link
                 to="/cadastro"
-                search={matricula.trim() ? { matricula: matricula.trim() } : undefined}
+                search={{ matricula: matricula.trim() || undefined }}
                 className="text-primary font-semibold hover:underline"
               >
                 Cadastre-se
