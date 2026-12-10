@@ -66,6 +66,12 @@ function formatDateTime(iso: string): string {
   });
 }
 
+function formatMachineCode(codigo: string): string {
+  const match = codigo.match(/^([A-Za-z]+-)(\d+)$/);
+  if (!match) return codigo;
+  return `${match[1]}${match[2].padStart(2, "0")}`;
+}
+
 function TvPage() {
   // Painel público (quiosque). Sem login — leitura via policies anon.
 
@@ -410,7 +416,7 @@ function TvPage() {
                   >
                     <td className="px-2 py-1 font-bold text-base text-center">
                       <span className="relative inline-block">
-                        {l.maquina.codigo}
+                        {formatMachineCode(l.maquina.codigo)}
                         {l.hoje && (
                           <span
                             className="pointer-events-none absolute left-full top-1/2 ml-1.5 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-blue-600"
